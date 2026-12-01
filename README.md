@@ -1,5 +1,7 @@
 # SP Joyas — Landing y catálogo
 
+Sistema creado para la venta de la empresa SP Joyas.
+
 Página de **SP Joyas** (joyas y accesorios para mujer, hombre y unisex): catálogo por línea y categoría,
 consulta directa por WhatsApp con el producto precargado, oferta del día y panel de administrador
 para que la vendedora edite **precio, stock y descripción** desde la misma página.
