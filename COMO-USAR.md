@@ -1,0 +1,113 @@
+# SP Joyas — Puesta en marcha y uso del panel de administrador
+
+La página es estática (no necesita un servidor encendido). Lo que edita la vendedora
+(**precio, stock y descripción**) se guarda en **Supabase**, una base de datos en la nube con plan gratuito.
+
+---
+
+## PROBAR EL PANEL SIN SUPABASE (modo de prueba local)
+
+Para practicar o mostrar el panel antes de crear la cuenta de Supabase:
+
+```
+node prueba/servidor-prueba.js
+```
+
+- Abrí **http://localhost:5173** → footer → **Acceso administrador**.
+- El email y la contraseña de prueba están en `prueba/credenciales-prueba.txt`.
+- Los cambios quedan en memoria: al cerrar el programa (Ctrl + C) se pierden.
+- La carpeta `prueba` es solo para tu PC: **no la subas a Netlify**.
+
+---
+
+## PARTE A · Configurar Supabase (una sola vez, ~15 minutos)
+
+### 1. Crear el proyecto
+1. Entrá a **supabase.com** → **Start your project** y creá una cuenta.
+2. **New project**:
+   - Nombre: `sp-joyas`
+   - Database password: inventá una y **guardala** (no va en la página).
+   - Región: **South America (São Paulo)** (la más cercana).
+3. Esperá un par de minutos a que termine de crearse.
+
+### 2. Crear la tabla y los permisos
+1. Menú izquierdo → **SQL Editor** → **New query**.
+2. Abrí el archivo `supabase/setup.sql` de este proyecto, copiá **todo** y pegalo.
+3. Tocá **Run**. Tiene que decir *Success*.
+
+### 3. Cerrar el registro público (importante)
+**Authentication** → **Sign In / Providers** (o *Settings*) → desactivá **"Allow new users to sign up"** → Guardar.
+Así nadie puede crearse una cuenta desde afuera.
+
+### 4. Crear el usuario de la vendedora
+1. **Authentication** → **Users** → **Add user** → **Create new user**.
+2. Poné su email y una contraseña segura. Marcá **Auto Confirm User**.
+3. Volvé a **SQL Editor** y ejecutá (con el email de ella):
+
+```sql
+insert into public.admins (user_id)
+select id from auth.users where email = 'email-de-la-vendedora@ejemplo.com'
+on conflict do nothing;
+```
+
+> Solo los usuarios que estén en la tabla `admins` pueden editar. Para sumar otra persona, se repiten los pasos 4.1 a 4.3.
+
+### 5. Conectar la página
+1. **Project Settings** → **API** (o **API Keys**).
+2. Copiá la **Project URL** y la clave **anon / publishable**.
+3. Pegalas en `productos.js`, en `CONFIG.supabase`:
+
+```js
+supabase: {
+  url: "https://xxxxxxxx.supabase.co",
+  anonKey: "sb_publishable_xxxxx"   // o la que empieza con eyJ...
+},
+```
+
+> La clave **anon / publishable** es pública por diseño. **Nunca** pongas en la página la clave **service_role / secret**.
+
+---
+
+## PARTE B · Publicar la página (gratis)
+
+1. Entrá a **netlify.com** y creá una cuenta.
+2. **Add new site** → **Deploy manually**.
+3. Arrastrá la carpeta del proyecto. Netlify te da una dirección (por ejemplo `sp-joyas.netlify.app`).
+4. Cada vez que cambies `productos.js` (fotos, productos nuevos), volvé a arrastrar la carpeta.
+   **Para cambiar precio, stock o descripción NO hace falta**: se hace desde el panel.
+
+---
+
+## PARTE C · Uso diario (para la vendedora)
+
+1. Al final de la página (footer), tocá **"Acceso administrador"** e ingresá **email y contraseña**.
+2. Aparece abajo la barra **✎ Modo administrador**. Tocá **Catálogo** o abrí cualquier categoría.
+3. En cada producto podés cambiar:
+   - **Precio** (en pesos, sin puntos).
+   - **Stock**: con **−** y **+** o escribiendo el número. **0 = Sin stock**: el producto se ve gris y se desactiva WhatsApp.
+   - **Descripción** (hasta 400 caracteres).
+4. Lo que cambiaste se marca en dorado ("sin guardar"). Tocá **Guardar**.
+5. Los clientes ven los cambios al entrar o, si ya tienen la página abierta, en menos de un minuto.
+6. **Descartar** vuelve a lo último guardado. **Salir** cierra la sesión.
+
+La sesión queda abierta en ese navegador hasta que toques **Salir**.
+
+---
+
+## Preguntas frecuentes
+
+**¿Cómo veo o corrijo los datos directamente?**
+Supabase → **Table Editor** → `productos`. Ahí se ve todo y también se puede editar.
+
+**¿Cómo agrego un producto nuevo?**
+1. Agregalo en `productos.js` (con su código, foto, etc.).
+2. En Supabase → SQL Editor, cargá su precio, stock y descripción:
+```sql
+insert into public.productos (codigo, precio, stock, descripcion)
+values ('MU-ARO-04', 9900, 5, 'Descripción del producto');
+```
+3. Volvé a publicar la carpeta en Netlify.
+
+**El plan gratis, ¿tiene algún límite a tener en cuenta?**
+Supabase pausa los proyectos gratuitos que pasan muchos días sin ningún uso. Con la tienda recibiendo visitas
+no debería pasar; si pasa, se reactiva desde el panel de Supabase con un botón.

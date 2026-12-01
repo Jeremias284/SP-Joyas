@@ -1,0 +1,10 @@
+node_modules/
+
+# Configuración local de Claude / del editor
+.claude/
+
+# Credenciales del modo de prueba local (se regeneran solas)
+prueba/credenciales-prueba.txt
+
+# Fotos originales descargadas de Drive (pesadas; se publican las optimizadas)
+fotos-originales/

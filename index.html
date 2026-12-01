@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SP Joyas · Joyas y accesorios para mujer, hombre y unisex</title>
+  <meta name="description" content="Aros, pulseras, cadenitas, carteras, ruanas, bandoleras, billeteras, neceser y sombreros. Mirá el catálogo, consultá por WhatsApp y probátelo en el local antes de pagar." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=DM+Sans:wght@400;500;700&family=Josefin+Sans:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Barra de confianza -->
+  <div class="topbar">
+    <p class="topbar__msg"><span class="topbar__spark" aria-hidden="true">✦</span> Elegilo online, probátelo en el local y <em>llevátelo solo si te enamora</em>. <a href="#oferta">Ver la oferta del día →</a></p>
+  </div>
+
+  <!-- BARRA DE NAVEGACIÓN: elegí línea → categoría → se abre la vitrina -->
+  <nav class="nav" aria-label="Categorías de productos">
+    <div class="nav__inner">
+      <a class="nav__brand" href="#inicio">
+        <img src="https://plain-enam-prod-public.komododecks.com/202611/30/KNz8MSEQAXObA18PxxT6/image.jpg" alt="" />
+        <span>SP Joyas</span>
+      </a>
+      <button class="nav__burger" aria-expanded="false" aria-controls="nav-menu" aria-label="Abrir menú de categorías">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav__menu" id="nav-menu"><!-- app.js --></ul>
+    </div>
+  </nav>
+
+  <!-- ✦ 01 HERO -->
+  <header class="hero" id="inicio">
+    <div class="hero__floats" aria-hidden="true">
+      <img class="float f1" src="https://plain-enam-prod-public.komododecks.com/202611/30/eplgsNHceI83wYeLqBSf/image.jpg" alt="" />
+      <img class="float f2" src="https://plain-enam-prod-public.komododecks.com/202611/30/wRwsADWsih5OZhn5Wgna/image.jpg" alt="" />
+      <img class="float f3" src="https://plain-enam-prod-public.komododecks.com/202611/30/Gh91nvx0ituVDT4DdKEH/image.jpg" alt="" />
+      <img class="float f4" src="https://plain-enam-prod-public.komododecks.com/202611/30/9fRCOCdCjm1oOcAcbnKO/image.jpg" alt="" />
+    </div>
+
+    <div class="hero__inner">
+      <div class="logo-ring">
+        <img src="https://plain-enam-prod-public.komododecks.com/202611/30/KNz8MSEQAXObA18PxxT6/image.jpg" alt="SP Joyas · Joyas y accesorios" />
+      </div>
+
+      <p class="eyebrow">Joyas &amp; accesorios · Mujer · Hombre · Unisex</p>
+      <h1>Lo que le faltaba a tu look para que <em>sea tuyo</em>.</h1>
+      <p class="lead">Tocá tu línea acá abajo y recorré todo el catálogo en un solo lugar. Cuando algo te enamore, lo consultás por WhatsApp en un toque, te lo probás en el local y recién ahí decidís.</p>
+
+      <p class="hero__hint">¿Por dónde empezamos?</p>
+      <div class="hero__lines">
+        <button class="line-pill" data-open-line="mujer">Mujer</button>
+        <button class="line-pill" data-open-line="hombre">Hombre</button>
+        <button class="line-pill" data-open-line="unisex">Unisex</button>
+      </div>
+
+      <div class="hero__ctas">
+        <a class="btn btn--primary js-wa" data-msg="¡Hola *SP Joyas*! ✨ Estoy mirando la web y me gustaría que me asesoren." href="#">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
+          Hablar con una asesora
+        </a>
+        <a class="btn btn--ghost" href="#oferta">Ver la oferta del día</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- OFERTA DEL DÍA -->
+    <section class="offer" id="oferta">
+      <div class="offer__card">
+        <div class="offer__stamp" aria-hidden="true"><span>OFERTA</span></div>
+        <p class="chapter chapter--light">✦ La oferta del día</p>
+        <h2 id="offer-name">Combo Regalo Resuelto</h2>
+        <p class="offer__lead">El regalo que siempre queda bien, armado, envuelto y con tu dedicatoria. Vos solo lo entregás y te llevás el "¡me encantó!".</p>
+
+        <div class="offer__img">
+          <img src="https://plain-enam-prod-public.komododecks.com/202611/30/eplgsNHceI83wYeLqBSf/image.jpg" alt="Cadenita y aros del Combo Regalo Resuelto" />
+        </div>
+
+        <ul class="offer__list" id="offer-list"><!-- app.js --></ul>
+
+        <div class="offer__price">
+          <p class="offer__was">Comprado por separado <s id="offer-was"></s></p>
+          <p class="offer__now"><span id="offer-now"></span></p>
+          <p class="offer__save" id="offer-save"></p>
+        </div>
+
+        <a class="btn btn--offer js-wa js-offer" href="#">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
+          Quiero mi combo por WhatsApp
+        </a>
+
+        <p class="offer__scarcity">✦ La oferta del día se arma con el stock disponible: cuando se termina un modelo, no lo repetimos. Consultá hoy y te lo reservamos para tu visita.</p>
+
+        <div class="offer__guarantee">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg>
+          <p><strong>Garantía Probalo Primero.</strong> No pagás nada por adelantado. Si al verlo en el local no te convence, no te lo llevás. Cero riesgo.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER: quiénes somos · qué vendemos · creadores -->
+  <footer class="footer" id="nosotros">
+    <div class="wrap footer__grid">
+      <div class="footer__about">
+        <div class="logo-ring logo-ring--sm"><img src="https://plain-enam-prod-public.komododecks.com/202611/30/KNz8MSEQAXObA18PxxT6/image.jpg" alt="SP Joyas" /></div>
+        <h4>Quiénes somos</h4>
+        <p>SP Joyas es una tienda de accesorios de moda para mujer, hombre y unisex. Creemos que el detalle justo transforma un look, y que encontrarlo no tendría que llevarte horas ni hacerte gastar de más.</p>
+        <p>Por eso elegís online, nos consultás por WhatsApp y te probás cada pieza en el local antes de decidir.</p>
+        <a class="btn btn--primary btn--sm js-wa" data-msg="¡Hola *SP Joyas*! ✨ Quiero hacerles una consulta." href="#">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
+          Escribinos por WhatsApp
+        </a>
+      </div>
+
+      <div>
+        <h4>Qué vendemos</h4>
+        <div class="footer__sell" id="footer-sell"><!-- app.js --></div>
+      </div>
+
+      <div>
+        <h4>Creadores</h4>
+        <ul class="founders">
+          <li><span class="founders__ini" aria-hidden="true">SC</span><strong>Sofia Calzada</strong></li>
+          <li><span class="founders__ini" aria-hidden="true">JC</span><strong>Jeremias Calzada</strong></li>
+        </ul>
+        <p class="footer__note">Fundadores de SP Joyas. Detrás de cada consulta hay una persona del equipo que te responde y te asesora.</p>
+      </div>
+    </div>
+    <div class="wrap footer__bottom">
+      <p>© <span id="year"></span> SP Joyas · Creado por Sofia Calzada y Jeremias Calzada.</p>
+      <p>Los precios y el stock se confirman por WhatsApp al momento de la consulta.</p>
+      <button class="footer__admin" id="admin-open" type="button">Acceso administrador</button>
+    </div>
+  </footer>
+
+  <!-- Botón flotante WhatsApp -->
+  <a class="wa-float js-wa" data-msg="¡Hola *SP Joyas*! ✨ Tengo una consulta." href="#" aria-label="Consultar por WhatsApp">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
+  </a>
+
+  <!-- VITRINA: página completa de productos -->
+  <div class="vitrina" id="vitrina" hidden>
+    <div class="vitrina__sheet" role="dialog" aria-modal="true" aria-labelledby="vitrina-title">
+      <div class="vitrina__bar">
+        <div class="vitrina__bar-inner">
+          <button class="vitrina__back" data-close aria-label="Volver al inicio">← <span>Volver</span></button>
+          <span class="vitrina__brand">
+            <img src="https://plain-enam-prod-public.komododecks.com/202611/30/KNz8MSEQAXObA18PxxT6/image.jpg" alt="" />
+            <span>SP Joyas</span>
+          </span>
+          <nav class="vitrina__lines" id="vitrina-lines" aria-label="Líneas"></nav>
+        </div>
+      </div>
+      <div class="vitrina__wrap">
+        <header class="vitrina__head">
+          <p class="vitrina__crumb" id="vitrina-crumb"></p>
+          <h2 id="vitrina-title"></h2>
+        </header>
+        <nav class="vitrina__tabs" id="vitrina-tabs" aria-label="Categorías"></nav>
+        <div class="vitrina__grid" id="vitrina-grid"></div>
+        <p class="vitrina__foot">✦ Tocá "Consultar por WhatsApp": el mensaje sale escrito con el código del producto. Te confirmamos stock, colores y coordinamos tu visita al local.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Íconos SVG -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2Zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.24-8.24s8.23 3.7 8.23 8.24-3.69 8.24-8.22 8.24Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29Z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c.6 4.9 2.6 7.9 10 10-7.4 2.1-9.4 5.1-10 10-.6-4.9-2.6-7.9-10-10 7.4-2.1 9.4-5.1 10-10Z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9Z"/><circle cx="7.5" cy="7.5" r="1.5"/></g></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M12 8v13M12 8S10.5 3 8 3.5 7 8 12 8Zm0 0s1.5-5 4-4.5S17 8 12 8Z"/></g></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></g></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6"/></g></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></g></symbol>
+  </svg>
+
+  <!-- ADMINISTRADOR: ingreso -->
+  <dialog class="admin-login" id="admin-login" aria-labelledby="admin-login-title">
+    <form id="admin-form" class="admin-login__form">
+      <p class="admin-login__eyebrow">✦ SP Joyas</p>
+      <h2 id="admin-login-title">Acceso administrador</h2>
+      <p class="admin-login__sub">Ingresá para editar el stock, los precios y las descripciones de los productos.</p>
+      <label class="admin-login__field">
+        <span>Email</span>
+        <input id="admin-email" type="email" autocomplete="username" inputmode="email" required>
+      </label>
+      <label class="admin-login__field">
+        <span>Contraseña</span>
+        <input id="admin-pass" type="password" autocomplete="current-password" required>
+      </label>
+      <p class="admin-login__error" id="admin-error" role="alert"></p>
+      <div class="admin-login__actions">
+        <button type="button" class="btn btn--ghost" id="admin-cancel">Cancelar</button>
+        <button type="submit" class="btn btn--primary" id="admin-submit">Ingresar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ADMINISTRADOR: barra de edición -->
+  <div class="admin-bar" id="admin-bar" hidden>
+    <div class="admin-bar__info">
+      <strong>✎ Modo administrador</strong>
+      <span id="admin-status">Todo guardado</span>
+    </div>
+    <div class="admin-bar__actions">
+      <button type="button" class="admin-bar__btn" id="admin-catalog"><span class="hide-sm">Abrir c</span><span class="show-sm">C</span>atálogo</button>
+      <button type="button" class="admin-bar__btn" id="admin-discard" disabled>Descartar</button>
+      <button type="button" class="admin-bar__btn admin-bar__btn--save" id="admin-save" disabled>Guardar<span class="hide-sm"> cambios</span></button>
+      <button type="button" class="admin-bar__btn admin-bar__btn--out" id="admin-logout">Salir</button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="productos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
