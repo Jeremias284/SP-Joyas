@@ -1,0 +1,79 @@
+SP Joyas — Importación de fotos (19/12/2026, 17:53:47)
+
+486 productos.
+
+Mujer: Abanicos (10), Anillos (49), Aros (122), Cadenas (69), Llaveros (3), Marroquinería (61), Neceser (11), Pañuelos (5), Playeros (5), Portatutti (2), Pulseras (56), Ruanas (17), Tobilleras (5)
+Hombre: Bandoleras (4), Gorras (12), Neceser (6), Pilusos (13), Riñoneras (4)
+Unisex: Anillos personalizados (3), Cadenas con iniciales (4), Lapiceras personalizadas (15), Materos hirus (3), Porta notebook (3), Pulseras personalizadas (4)
+
+PARA REVISAR (70):
+- Categoría sin fotos (no se muestra): Mujer / Accesorios
+- SP-M-ANI-N11: tiene fotos con precios distintos ($33000, $34000). Usé $33000; revisalo en el panel.
+- SP-M-ANI-N17: tiene fotos con precios distintos ($39000, $39300). Usé $39000; revisalo en el panel.
+- SP-M-ANI-N21: tiene fotos con precios distintos ($44500, $59800, $49000). Usé $44500; revisalo en el panel.
+- SP-M-ANI-N23 (Anillo de plata 925 · N23): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-ANI-N24 (Anillo de plata 925 · N24): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-ANI-N25 (Anillo de plata 925 · N25): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-AROPLATA-N20 (Aro de plata 925 · N20): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-AROPLATA-N45: tiene fotos con precios distintos ($10500, $13500). Usé $10500; revisalo en el panel.
+- SP-M-AROPLATA-N72: tiene fotos con precios distintos ($11500, $14500). Usé $11500; revisalo en el panel.
+- SP-M-AROPLATA-N82: tiene fotos con precios distintos ($8500, $13500). Usé $8500; revisalo en el panel.
+- SP-M-AROPLATA-N88 (Aro de plata 925 · N88): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-ACCES-LL01 (Llavero · LL01): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-ACCES-LL02 (Llavero · LL02): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-ACCES-T01 (Llavero · T01): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-ACCES-N01 (Neceser · N01): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-ACCES-N02 (Neceser · N02): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-ACCES-N03 (Neceser · N03): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-ACCES-PORTA02 (Portatutti · PORTA02): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-ACCES-PORTAT03 (Portatutti · PORTAT03): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-PULS-08 (Pulsera 08): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-PULS-09 (Pulsera 09): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-PULS-10 (Pulsera 10): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-M-PULS-11 (Pulsera 11): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-BAND-01 (Bandolera negra): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-BAND-02 (Bandolera negra con marca): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-BAND-03 (Bandolera verde): sin precio en el nombre del archivo; completarlo desde el panel.
+- Agrupé 2 fotos sin código como un solo producto (SP-H-BAND-04 "Bandolera morral"): Morral $25000.heif | Morral $25000.JPG
+- SP-H-GORR-01 (Gorra circulo): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-GORR-02 (Gorra hood gris): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-GORR-03 (Gorra hood): sin precio en el nombre del archivo; completarlo desde el panel.
+- Agrupé 2 fotos sin código como un solo producto (SP-H-GORR-04 "Gorra negra con blanca"): G.01_ NEGRA CON BLANCA.HEIC | G.01_NEGRA CON BLANCA.HEIC
+- SP-H-GORR-04 (Gorra negra con blanca): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-GORR-05 (Gorra negra): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-GORR-06 (Gorra con rojo): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-GORR-07 (Gorra 07): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-GORR-08 (Gorra 08): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-GORR-09 (Gorra 09): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-GORR-10 (Gorra 10): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-GORR-11 (Gorra 11): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-GORR-12 (Gorra 12): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-NECE-02 (Neceser 02): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-NECE-03 (Neceser 03): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-NECE-04 (Neceser 04): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-PILU-01 (Piluso): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-PILU-02 (Piluso 02): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-PILU-03 (Piluso 03): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-PILU-04 (Piluso 04): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-PILU-05 (Piluso 05): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-PILU-06 (Piluso 06): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-PILU-07 (Piluso 07): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-PILU-08 (Piluso 08): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-PILU-09 (Piluso 09): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-PILU-10 (Piluso 10): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-PILU-11 (Piluso 11): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-PILU-12 (Piluso 12): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-H-PILU-13 (Piluso 13): sin precio en el nombre del archivo; completarlo desde el panel.
+- Agrupé 2 fotos sin código como un solo producto (SP-H-RINO-02 "Riñonera"): RIÑONERA $22000.JPG | Riñonera $22000(1).JPG
+- Código repetido en otra categoría, se renombró: SP-M-M46
+- SP-M-APERS02 (Anillo personalizado · APERS02): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-UPERSONAL (Anillo personalizado · UPERSONAL): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-U-CAD-01 (Cadena con iniciales · 01): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-U-CAD-02 (Cadena con iniciales · 02): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-U-CAD-03 (Cadena con iniciales · 03): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-U-LAP-15 (Lapicera personalizada · 15): sin precio en el nombre del archivo; completarlo desde el panel.
+- Categoría sin fotos (no se muestra): Unisex / Personalizados
+- SP-U-PULS-01 (Pulsera personalizada dijes patitas de perro): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-U-PULS-02 (Pulsera personalizada 02): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-U-PULS-03 (Pulsera personalizada 03): sin precio en el nombre del archivo; completarlo desde el panel.
+- SP-U-PULS-04 (Pulsera bebé con detalle en oro): sin precio en el nombre del archivo; completarlo desde el panel.

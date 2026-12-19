@@ -99,14 +99,26 @@ La sesión queda abierta en ese navegador hasta que toques **Salir**.
 **¿Cómo veo o corrijo los datos directamente?**
 Supabase → **Table Editor** → `productos`. Ahí se ve todo y también se puede editar.
 
-**¿Cómo agrego un producto nuevo?**
-1. Agregalo en `productos.js` (con su código, foto, etc.).
-2. En Supabase → SQL Editor, cargá su precio, stock y descripción:
-```sql
-insert into public.productos (codigo, precio, stock, descripcion)
-values ('MU-ARO-04', 9900, 5, 'Descripción del producto');
-```
-3. Volvé a publicar la carpeta en Netlify.
+**¿Cómo agrego productos o fotos nuevas?**
+1. Poné las fotos en `fotos-originales/`, en la carpeta de su línea y categoría
+   (por ejemplo `MUJER/AROS/PLATA 925/`). Nombre de la foto: **código y precio**, ej. `SP-M-AROPLATA-N102.$14500.jpg`.
+   - Varias fotos del mismo producto: mismo código (`…N102.$14500.jpg`, `…N102 (2).jpg`).
+   - Una carpeta nueva crea una categoría nueva.
+2. Ejecutá (desde la carpeta del proyecto):
+   ```
+   node herramientas/importar-fotos.js
+   ```
+   Convierte las fotos de iPhone (HEIC), las achica y actualiza `productos.js` y `supabase/setup.sql`.
+   Revisá `herramientas/reporte-importacion.txt`: avisa precios repetidos, fotos sin precio, etc.
+3. En Supabase → SQL Editor, volvé a ejecutar `supabase/setup.sql`: suma los productos nuevos
+   **sin pisar** lo que la vendedora ya cargó.
+4. Subí los cambios a GitHub (Netlify publica solo).
+
+> La primera vez en una PC nueva, instalá la herramienta: `cd herramientas` y `npm install heic-convert@2`.
+
+**¿Cómo cambio el nombre de un producto?**
+El nombre sale del archivo de la foto (los productos con código se llaman, por ejemplo, "Aro de plata 925 · N01").
+Para cambiarlo, renombrá la foto en `fotos-originales/` y volvé a importar.
 
 **El plan gratis, ¿tiene algún límite a tener en cuenta?**
 Supabase pausa los proyectos gratuitos que pasan muchos días sin ningún uso. Con la tienda recibiendo visitas

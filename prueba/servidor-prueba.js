@@ -45,7 +45,7 @@ const ctx = {};
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, "productos.js"), "utf8") + ";this.c=CATALOGO;", ctx);
 const db = new Map();
 for (const l of ctx.c) for (const s of l.subcategorias) for (const p of s.productos)
-  db.set(p.codigo, { codigo: p.codigo, precio: p.precio, stock: p.stock ?? 0, descripcion: p.desc });
+  db.set(p.codigo, { codigo: p.codigo, precio: p.precio ?? null, stock: p.stock ?? null, descripcion: p.desc });
 
 const tokens = new Map(), refreshes = new Map();
 const emitir = email => {
@@ -90,14 +90,25 @@ http.createServer(async (req, res) => {
       const b = await leer(req);
       if (Object.keys(b).some(k => !["precio", "stock", "descripcion"].includes(k))) return json(res, 401, { message: "permission denied" });
       if (usuario(req) !== CRED.email || !db.has(codigo)) return json(res, 200, []);
-      if ("precio" in b && !(Number.isInteger(b.precio) && b.precio >= 0)) return json(res, 400, { message: "violates check constraint (precio)" });
-      if ("stock" in b && !(Number.isInteger(b.stock) && b.stock >= 0)) return json(res, 400, { message: "violates check constraint (stock)" });
+      if ("precio" in b && !(b.precio === null || (Number.isInteger(b.precio) && b.precio >= 0))) return json(res, 400, { message: "violates check constraint (precio)" });
+      if ("stock" in b && !(b.stock === null || (Number.isInteger(b.stock) && b.stock >= 0))) return json(res, 400, { message: "violates check constraint (stock)" });
       if ("descripcion" in b && !(String(b.descripcion).trim().length >= 1 && b.descripcion.length <= 400)) return json(res, 400, { message: "violates check constraint (descripcion)" });
       Object.assign(db.get(codigo), b);
       console.log(`✔ Guardado ${codigo}:`, JSON.stringify(b));
       return json(res, 200, [db.get(codigo)]);
     }
     return json(res, 404, { message: "not found" });
+  }
+
+  /* --- Fotos del catálogo --- */
+  if (u.pathname.startsWith("/fotos/")) {
+    const foto = path.normalize(path.join(ROOT, decodeURIComponent(u.pathname)));
+    if (!foto.startsWith(path.join(ROOT, "fotos") + path.sep) || !foto.endsWith(".jpg")) { res.writeHead(404); return res.end("404"); }
+    return fs.readFile(foto, (e, d) => {
+      if (e) { res.writeHead(404); return res.end("404"); }
+      res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "max-age=3600" });
+      res.end(d);
+    });
   }
 
   /* --- Archivos de la página --- */

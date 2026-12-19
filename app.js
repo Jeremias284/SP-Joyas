@@ -56,7 +56,19 @@
     ? `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" onerror="this.outerHTML='${PH.replace(/"/g, "&quot;")}'">`
     : PH;
   const firstImg = sub => (sub.productos.find(p => p.img) || {}).img;
-  const desde = sub => money(Math.min(...sub.productos.map(p => p.precio)));
+  const tienePrecio = p => typeof p.precio === "number";
+  const precioTxt = p => tienePrecio(p) ? money(p.precio) : "Consultar precio";
+  // "desde $X" o "precio a consultar" si ningún producto tiene precio cargado
+  const desde = sub => {
+    const ps = sub.productos.filter(tienePrecio).map(p => p.precio);
+    return ps.length ? "desde " + money(Math.min(...ps)) : "precio a consultar";
+  };
+  // Agrupa por material (Plata 925, Acero blanco…) respetando el orden del catálogo
+  const porMaterial = productos => {
+    const m = new Map();
+    productos.forEach(p => { const k = p.material || ""; (m.get(k) || m.set(k, []).get(k)).push(p); });
+    return [...m.entries()];
+  };
   const totalLinea = line => line.subcategorias.reduce((n, s) => n + s.productos.length, 0);
   const sinStock = p => p.stock === 0;
 
@@ -80,7 +92,7 @@
           ${line.subcategorias.map(sub => `
             <button class="chip" data-line="${line.id}" data-sub="${sub.id}">
               ${imgTag(firstImg(sub), sub.nombre)}
-              <span class="chip__txt"><strong>${esc(sub.nombre)}</strong><small>${sub.productos.length} modelos</small><small class="chip__from">desde ${desde(sub)}</small></span>
+              <span class="chip__txt"><strong>${esc(sub.nombre)}</strong><small>${sub.productos.length} modelos</small><small class="chip__from">${desde(sub)}</small></span>
             </button>`).join("")}
         </div>
       </div>
@@ -149,8 +161,8 @@
       `✦ *Producto:* ${p.nombre}`,
       `✦ *Línea:* ${line.nombre} · ${sub.nombre}`,
       `✦ *Código:* ${p.codigo}`,
-      `✦ *Precio web:* ${money(p.precio)}`,
-      ...(p.img ? [`✦ *Foto:* ${p.img}`] : []),
+      `✦ *Precio web:* ${tienePrecio(p) ? money(p.precio) : "a consultar"}`,
+      ...(p.img ? [`✦ *Foto:* ${new URL(p.img, location.href).href}`] : []), // dirección completa, para que se pueda tocar
       ...(p.grabado ? ["✦ *Texto a grabar:* "] : []),
       "",
       "▸ ¿Qué colores tienen disponibles?",
@@ -159,7 +171,7 @@
 
     const vista = `
             <p class="product__desc">${esc(p.desc)}</p>
-            <p class="product__price">${money(p.precio)}</p>
+            <p class="product__price${tienePrecio(p) ? "" : " product__price--ask"}">${precioTxt(p)}</p>
             ${out
               ? `<span class="btn btn--block btn--disabled" aria-disabled="true">Sin stock por ahora</span>`
               : `<a class="btn btn--wa btn--block" href="${waLink(msg)}" target="_blank" rel="noopener">
@@ -170,11 +182,11 @@
     const edicion = `
             <div class="adm" data-codigo="${esc(p.codigo)}">
               <label class="adm__f"><span>Precio ($)</span>
-                <input type="number" min="0" step="100" inputmode="numeric" data-field="precio" value="${p.precio}"></label>
+                <input type="number" min="0" step="100" inputmode="numeric" data-field="precio" value="${p.precio ?? ""}" placeholder="A consultar"></label>
               <div class="adm__f"><span>Stock</span>
                 <div class="adm__stock">
                   <button type="button" data-step="-1" aria-label="Restar una unidad">−</button>
-                  <input type="number" min="0" step="1" inputmode="numeric" data-field="stock" value="${p.stock ?? 0}" aria-label="Stock">
+                  <input type="number" min="0" step="1" inputmode="numeric" data-field="stock" value="${p.stock ?? ""}" placeholder="—" aria-label="Stock (vacío = sin dato)">
                   <button type="button" data-step="1" aria-label="Sumar una unidad">+</button>
                 </div></div>
               <label class="adm__f adm__f--full"><span>Descripción</span>
@@ -189,7 +201,7 @@
             ${stockBadge(p)}
           </div>
           <div class="product__body">
-            <p class="product__code">${esc(p.codigo)}</p>
+            <p class="product__code">${p.material ? `<span class="product__mat">${esc(p.material)}</span> · ` : ""}${esc(p.codigo)}</p>
             <h3>${esc(p.nombre)}</h3>
             ${admin ? edicion : vista}
           </div>
@@ -221,12 +233,17 @@
       $("#vitrina-crumb").textContent = `${line.nombre} ✦ ${totalLinea(line)} modelos en ${line.subcategorias.length} categorías`;
       $("#vitrina-title").textContent = `Todo ${line.nombre}`;
       $("#vitrina-grid").innerHTML = line.subcategorias.map(s => `
-        <h3 class="vitrina__group"><span>${esc(s.nombre)}</span><small>${s.productos.length} modelos · desde ${desde(s)}</small></h3>
+        <h3 class="vitrina__group"><span>${esc(s.nombre)}</span><small>${s.productos.length} modelos · ${desde(s)}</small></h3>
         ${s.productos.map(p => card(p, line, s)).join("")}`).join("");
     } else {
       $("#vitrina-crumb").textContent = `${line.nombre} ✦ ${sub.productos.length} modelos`;
       $("#vitrina-title").textContent = sub.nombre;
-      $("#vitrina-grid").innerHTML = sub.productos.map(p => card(p, line, sub)).join("");
+      const grupos = porMaterial(sub.productos);
+      $("#vitrina-grid").innerHTML = grupos.length > 1 || grupos[0][0]
+        ? grupos.map(([mat, ps]) => `
+        <h3 class="vitrina__group"><span>${esc(mat || "Otros")}</span><small>${ps.length} modelos · ${desde({ productos: ps })}</small></h3>
+        ${ps.map(p => card(p, line, sub)).join("")}`).join("")
+        : sub.productos.map(p => card(p, line, sub)).join("");
     }
     $(".vitrina__sheet").scrollTop = keepScroll ? scroll : 0;
     centerActiveTab();
@@ -430,8 +447,8 @@
     const campo = input.dataset.field;
     let valor = input.value;
     if (campo !== "desc") {
-      valor = Math.max(0, Math.round(Number(valor)));
-      if (!Number.isFinite(valor)) return;
+      valor = String(valor).trim() === "" ? null : Math.max(0, Math.round(Number(valor)));
+      if (valor !== null && !Number.isFinite(valor)) return;
     }
     p[campo] = valor;
     (pendientes[codigo] ||= {})[campo] = valor;

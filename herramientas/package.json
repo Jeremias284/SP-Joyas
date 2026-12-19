@@ -1,0 +1,11 @@
+{
+  "name": "sp-joyas-herramientas",
+  "private": true,
+  "description": "Herramientas para preparar las fotos del catálogo (no se publican en la página)",
+  "scripts": {
+    "importar-fotos": "node importar-fotos.js"
+  },
+  "dependencies": {
+    "heic-convert": "^2.1.0"
+  }
+}

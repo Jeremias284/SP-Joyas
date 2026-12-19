@@ -18,6 +18,8 @@ Creado por **Sofia Calzada** y **Jeremias Calzada**.
 | `productos.js` | Configuración (WhatsApp, Supabase, oferta) y catálogo: líneas, categorías, productos y fotos |
 | `supabase/setup.sql` | Tabla, permisos y datos iniciales de la base de datos |
 | `prueba/servidor-prueba.js` | Modo de prueba local que simula Supabase |
+| `fotos/` | Fotos del catálogo, optimizadas (las genera la herramienta) |
+| `herramientas/` | `importar-fotos.js`: convierte y achica las fotos de `fotos-originales/` y arma el catálogo |
 | `COMO-USAR.md` | Guía paso a paso: Supabase, publicación en Netlify y uso del panel |
 
 ## Probar en tu PC

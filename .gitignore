@@ -8,3 +8,6 @@ prueba/credenciales-prueba.txt
 
 # Fotos originales descargadas de Drive (pesadas; se publican las optimizadas)
 fotos-originales/
+
+# Librerías de las herramientas (se reinstalan con npm install)
+herramientas/node_modules/
