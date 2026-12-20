@@ -11,3 +11,6 @@ fotos-originales/
 
 # Librerías de las herramientas (se reinstalan con npm install)
 herramientas/node_modules/
+
+# Carpeta que arma Netlify al publicar
+dist/

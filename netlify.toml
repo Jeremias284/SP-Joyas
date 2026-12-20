@@ -1,0 +1,17 @@
+# SP Joyas — configuración de Netlify
+# Publica solo los archivos de la página (no las herramientas, el modo de prueba ni el SQL).
+[build]
+  command = "rm -rf dist && mkdir -p dist && cp -r index.html styles.css app.js productos.js fotos dist/"
+  publish = "dist"
+
+# Las fotos no cambian de nombre: se guardan en caché una semana
+[[headers]]
+  for = "/fotos/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+# HTML y scripts: siempre la última versión
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
