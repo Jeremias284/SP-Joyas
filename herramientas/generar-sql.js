@@ -119,11 +119,11 @@ alter table public.eliminados enable row level security;
 revoke all on public.eliminados from anon, authenticated;
 
 create or replace function public.registrar_eliminado() returns trigger
-language plpgsql security definer set search_path = public as $
+language plpgsql security definer set search_path = public as $$
 begin
   insert into public.eliminados (codigo) values (old.codigo) on conflict do nothing;
   return old;
-end $;
+end $$;
 drop trigger if exists productos_eliminado on public.productos;
 create trigger productos_eliminado after delete on public.productos
   for each row execute function public.registrar_eliminado();
