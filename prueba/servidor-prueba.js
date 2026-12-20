@@ -1,16 +1,17 @@
 /* =========================================================
    SP JOYAS — MODO DE PRUEBA LOCAL (simula Supabase)
    ---------------------------------------------------------
-   Sirve para probar el panel de administrador SIN crear una cuenta
-   en Supabase. Todo queda en memoria: al cerrar este programa, los
-   cambios se pierden y la próxima vez arranca desde productos.js.
+   Sirve para probar el panel de administrador SIN tocar la base real.
+   Simula: login, catálogo, edición, creación de productos y subida de fotos.
+   Todo queda en memoria: al cerrar este programa, los cambios se pierden
+   y la próxima vez arranca desde productos.js.
 
    Iniciar (desde la carpeta del proyecto):
        node prueba/servidor-prueba.js
    Abrir:  http://localhost:5173
    Usuario y contraseña de prueba: prueba/credenciales-prueba.txt
 
-   ⚠ No subas la carpeta "prueba" a Netlify: es solo para tu PC.
+   ⚠ La carpeta "prueba" es solo para tu PC (Netlify no la publica).
    ========================================================= */
 const http = require("http"), fs = require("fs"), path = require("path"), vm = require("vm"), crypto = require("crypto");
 
@@ -44,8 +45,15 @@ const CRED = credenciales();
 const ctx = {};
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, "productos.js"), "utf8") + ";this.c=CATALOGO;", ctx);
 const db = new Map();
-for (const l of ctx.c) for (const s of l.subcategorias) for (const p of s.productos)
-  db.set(p.codigo, { codigo: p.codigo, precio: p.precio ?? null, stock: p.stock ?? null, descripcion: p.desc });
+let orden = 0;
+for (const l of ctx.c) for (const s of l.subcategorias) for (const p of s.productos) {
+  orden += 10;
+  db.set(p.codigo, {
+    codigo: p.codigo, linea: l.id, categoria: s.nombre, material: p.material || null, nombre: p.nombre,
+    precio: p.precio ?? null, stock: p.stock ?? null, descripcion: p.desc, img: p.img || null, orden, activo: true
+  });
+}
+const fotos = new Map(); // ruta → Buffer
 
 const tokens = new Map(), refreshes = new Map();
 const emitir = email => {
@@ -58,17 +66,39 @@ const usuario = req => {
   const s = tokens.get((req.headers.authorization || "").replace(/^Bearer /, ""));
   return s && s.exp > Date.now() ? s.email : null;
 };
+const esAdmin = req => usuario(req) === CRED.email;
 
 const json = (res, st, body) => { res.writeHead(st, { "Content-Type": "application/json" }); res.end(body === undefined ? "" : JSON.stringify(body)); };
-const leer = req => new Promise(r => { let d = ""; req.on("data", c => d += c); req.on("end", () => { try { r(d ? JSON.parse(d) : {}); } catch { r({}); } }); });
+const leerBytes = req => new Promise(r => { const ch = []; req.on("data", c => ch.push(c)); req.on("end", () => r(Buffer.concat(ch))); });
+const leer = async req => { const b = await leerBytes(req); try { return b.length ? JSON.parse(b.toString("utf8")) : {}; } catch { return {}; } };
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8" };
 const PUBLICOS = { "/": "index.html", "/index.html": "index.html", "/styles.css": "styles.css", "/app.js": "app.js", "/productos.js": "productos.js" };
+
+// Mismas reglas que supabase/setup.sql
+const EDITABLES = ["linea", "categoria", "material", "nombre", "precio", "stock", "descripcion", "img", "orden", "activo"];
+function validar(b) {
+  const entero = v => v === null || (Number.isInteger(v) && v >= 0);
+  if ("precio" in b && !entero(b.precio)) return "violates check constraint (precio)";
+  if ("stock" in b && !entero(b.stock)) return "violates check constraint (stock)";
+  if ("descripcion" in b && !(String(b.descripcion ?? "").trim().length >= 1 && String(b.descripcion).length <= 400)) return "violates check constraint (descripcion)";
+  if ("nombre" in b && b.nombre !== null && !(String(b.nombre).trim().length >= 1 && String(b.nombre).length <= 120)) return "violates check constraint (nombre)";
+  if ("linea" in b && !["mujer", "hombre", "unisex"].includes(b.linea)) return "violates check constraint (linea)";
+  return null;
+}
 
 http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
 
-  /* --- Simulación de los endpoints de Supabase que usa app.js --- */
-  if (u.pathname.startsWith("/auth/") || u.pathname.startsWith("/rest/")) {
+  /* --- Fotos subidas (públicas) --- */
+  if (u.pathname.startsWith("/storage/v1/object/public/productos/") && req.method === "GET") {
+    const b = fotos.get(decodeURIComponent(u.pathname.slice("/storage/v1/object/public/productos/".length)));
+    if (!b) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "Content-Type": "image/jpeg" });
+    return res.end(b);
+  }
+
+  /* --- Simulación de Supabase --- */
+  if (u.pathname.startsWith("/auth/") || u.pathname.startsWith("/rest/") || u.pathname.startsWith("/storage/")) {
     if (req.headers.apikey !== KEY) return json(res, 401, { message: "Invalid API key" });
 
     if (u.pathname === "/auth/v1/token" && req.method === "POST") {
@@ -83,24 +113,48 @@ http.createServer(async (req, res) => {
       return json(res, 200, emitir(email));
     }
     if (u.pathname === "/auth/v1/logout") { tokens.delete((req.headers.authorization || "").replace(/^Bearer /, "")); return json(res, 204); }
-    if (u.pathname === "/rest/v1/admins") return json(res, 200, usuario(req) === CRED.email ? [{ user_id: "prueba" }] : []);
-    if (u.pathname === "/rest/v1/productos" && req.method === "GET") return json(res, 200, [...db.values()]);
+    if (u.pathname === "/rest/v1/admins") return json(res, 200, esAdmin(req) ? [{ user_id: "prueba" }] : []);
+
+    if (u.pathname === "/rest/v1/productos" && req.method === "GET") {
+      const filas = [...db.values()].filter(f => f.activo || esAdmin(req)).sort((a, b) => (a.orden ?? 1e12) - (b.orden ?? 1e12));
+      return json(res, 200, filas);
+    }
+    if (u.pathname === "/rest/v1/productos" && req.method === "POST") {
+      const b = await leer(req);
+      if (!esAdmin(req)) return json(res, 403, { message: "new row violates row-level security policy" });
+      if (Object.keys(b).some(k => k !== "codigo" && !EDITABLES.includes(k))) return json(res, 401, { message: "permission denied" });
+      const err = validar(b) || (!b.codigo ? "null value in column codigo" : null) || (!("descripcion" in b) ? "violates check constraint (descripcion)" : null);
+      if (err) return json(res, 400, { message: err });
+      if (db.has(b.codigo)) return json(res, 409, { message: "duplicate key value violates unique constraint" });
+      const fila = { material: null, nombre: null, precio: null, stock: null, img: null, orden: null, activo: true, ...b };
+      db.set(b.codigo, fila);
+      console.log(`✔ Creado ${b.codigo}: ${b.nombre}`);
+      return json(res, 201, [fila]);
+    }
     if (u.pathname === "/rest/v1/productos" && req.method === "PATCH") {
       const codigo = (u.searchParams.get("codigo") || "").replace(/^eq\./, "");
       const b = await leer(req);
-      if (Object.keys(b).some(k => !["precio", "stock", "descripcion"].includes(k))) return json(res, 401, { message: "permission denied" });
-      if (usuario(req) !== CRED.email || !db.has(codigo)) return json(res, 200, []);
-      if ("precio" in b && !(b.precio === null || (Number.isInteger(b.precio) && b.precio >= 0))) return json(res, 400, { message: "violates check constraint (precio)" });
-      if ("stock" in b && !(b.stock === null || (Number.isInteger(b.stock) && b.stock >= 0))) return json(res, 400, { message: "violates check constraint (stock)" });
-      if ("descripcion" in b && !(String(b.descripcion).trim().length >= 1 && b.descripcion.length <= 400)) return json(res, 400, { message: "violates check constraint (descripcion)" });
+      if (Object.keys(b).some(k => !EDITABLES.includes(k))) return json(res, 401, { message: "permission denied" });
+      if (!esAdmin(req) || !db.has(codigo)) return json(res, 200, []);
+      const err = validar(b);
+      if (err) return json(res, 400, { message: err });
       Object.assign(db.get(codigo), b);
       console.log(`✔ Guardado ${codigo}:`, JSON.stringify(b));
       return json(res, 200, [db.get(codigo)]);
     }
+    if (u.pathname.startsWith("/storage/v1/object/productos/") && req.method === "POST") {
+      if (!esAdmin(req)) return json(res, 403, { message: "new row violates row-level security policy" });
+      const ruta = decodeURIComponent(u.pathname.slice("/storage/v1/object/productos/".length));
+      const b = await leerBytes(req);
+      if (b.length > 5242880) return json(res, 413, { message: "The object exceeded the maximum allowed size" });
+      fotos.set(ruta, b);
+      console.log(`✔ Foto subida ${ruta} (${Math.round(b.length / 1024)} KB)`);
+      return json(res, 200, { Key: "productos/" + ruta });
+    }
     return json(res, 404, { message: "not found" });
   }
 
-  /* --- Fotos del catálogo --- */
+  /* --- Fotos del catálogo (las de la carpeta fotos/) --- */
   if (u.pathname.startsWith("/fotos/")) {
     const foto = path.normalize(path.join(ROOT, decodeURIComponent(u.pathname)));
     if (!foto.startsWith(path.join(ROOT, "fotos") + path.sep) || !foto.endsWith(".jpg")) { res.writeHead(404); return res.end("404"); }

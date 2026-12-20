@@ -1,24 +1,33 @@
 /* SP Joyas — Genera supabase/setup.sql a partir del catálogo de productos.js.
-   Lo ejecuta importar-fotos.js; también se puede correr solo:  node herramientas/generar-sql.js */
+   Lo ejecuta importar-fotos.js; también se puede correr solo:  node herramientas/generar-sql.js
+
+   El SQL es "idempotente": se puede ejecutar todas las veces que haga falta.
+   - Crea lo que falta (tabla, columnas, permisos, espacio de fotos).
+   - Agrega productos nuevos.
+   - En productos que ya existen NO pisa lo que cargó la vendedora
+     (precio, stock, descripción, nombre, foto, visible): solo completa datos vacíos. */
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const ROOT = path.join(__dirname, "..");
 const ctx = {};
 vm.runInNewContext(fs.readFileSync(path.join(ROOT, "productos.js"), "utf8") + ";this.c=CATALOGO;", ctx);
 
-const q = s => "'" + String(s).replace(/'/g, "''") + "'";
+const q = s => (s === null || s === undefined || s === "") ? "null" : "'" + String(s).replace(/'/g, "''") + "'";
 const num = n => (typeof n === "number" ? n : "null");
 const filas = [];
-for (const l of ctx.c) for (const s of l.subcategorias) for (const p of s.productos)
-  filas.push(`  (${q(p.codigo)}, ${num(p.precio)}, ${num(p.stock)}, ${q(p.desc)})`);
+let orden = 0;
+for (const l of ctx.c) for (const s of l.subcategorias) for (const p of s.productos) {
+  orden += 10;
+  filas.push(`  (${q(p.codigo)}, ${q(l.id)}, ${q(s.nombre)}, ${q(p.material)}, ${q(p.nombre)}, ${num(p.precio)}, ${num(p.stock)}, ${q(p.desc)}, ${q(p.img)}, ${orden})`);
+}
 
 const sql = `-- =========================================================
 -- SP JOYAS · Configuración de Supabase
 -- Pegá TODO este archivo en Supabase → SQL Editor → New query → Run.
--- Se puede ejecutar más de una vez: crea lo que falta y agrega productos nuevos
--- sin pisar los precios, stock y descripciones ya cargados desde el panel.
+-- Se puede ejecutar todas las veces que haga falta: crea lo que falta y
+-- agrega productos nuevos SIN pisar lo que la vendedora ya cargó desde el panel.
 -- =========================================================
 
--- 1) Tabla con lo que edita la vendedora: precio, stock y descripción
+-- 1) Tabla de productos (todo el catálogo)
 --    precio vacío = "a consultar"; stock vacío = "sin dato"; stock 0 = "sin stock"
 create table if not exists public.productos (
   codigo       text primary key,
@@ -29,11 +38,38 @@ create table if not exists public.productos (
 );
 alter table public.productos alter column precio drop not null;
 alter table public.productos alter column stock  drop not null;
+alter table public.productos add column if not exists linea      text;
+alter table public.productos add column if not exists categoria  text;
+alter table public.productos add column if not exists material   text;
+alter table public.productos add column if not exists nombre     text;
+alter table public.productos add column if not exists img        text;
+alter table public.productos add column if not exists orden      integer;
+alter table public.productos add column if not exists activo     boolean not null default true;
+alter table public.productos add column if not exists created_at timestamptz not null default now();
+
+do $$ begin
+  alter table public.productos add constraint productos_linea_check
+    check (linea in ('mujer', 'hombre', 'unisex'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.productos add constraint productos_nombre_check
+    check (nombre is null or char_length(btrim(nombre)) between 1 and 120);
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.productos add constraint productos_categoria_check
+    check (categoria is null or char_length(btrim(categoria)) between 1 and 60);
+exception when duplicate_object then null; end $$;
 
 -- 2) Quiénes son administradores (solo estas personas pueden editar)
 create table if not exists public.admins (
   user_id uuid primary key references auth.users (id) on delete cascade
 );
+
+create or replace function public.es_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.admins where user_id = auth.uid())
+$$;
+grant execute on function public.es_admin() to anon, authenticated;
 
 -- 3) Fecha de última modificación automática
 create or replace function public.set_updated_at() returns trigger
@@ -51,37 +87,68 @@ create trigger productos_updated_at before update on public.productos
 alter table public.productos enable row level security;
 alter table public.admins    enable row level security;
 
+-- El público ve los productos visibles; un administrador ve también los ocultos
 drop policy if exists "Todos pueden ver los productos" on public.productos;
-create policy "Todos pueden ver los productos" on public.productos
-  for select to anon, authenticated using (true);
+drop policy if exists "Ver productos" on public.productos;
+create policy "Ver productos" on public.productos
+  for select to anon, authenticated using (activo or public.es_admin());
 
 drop policy if exists "Solo administradores editan" on public.productos;
 create policy "Solo administradores editan" on public.productos
   for update to authenticated
-  using      (exists (select 1 from public.admins a where a.user_id = (select auth.uid())))
-  with check (exists (select 1 from public.admins a where a.user_id = (select auth.uid())));
+  using (public.es_admin()) with check (public.es_admin());
+
+drop policy if exists "Solo administradores crean" on public.productos;
+create policy "Solo administradores crean" on public.productos
+  for insert to authenticated with check (public.es_admin());
 
 drop policy if exists "Cada admin ve su propio registro" on public.admins;
 create policy "Cada admin ve su propio registro" on public.admins
   for select to authenticated using (user_id = (select auth.uid()));
 
--- 5) Permisos por columna: el público solo lee; un admin solo puede cambiar
---    precio, stock y descripción. Nadie puede crear ni borrar productos desde la web.
+-- 5) Permisos por columna. Nadie puede BORRAR productos desde la web
+--    (para sacarlos de la tienda se marcan como "no visibles").
 revoke all on public.productos from anon, authenticated;
 grant select on public.productos to anon, authenticated;
-grant update (precio, stock, descripcion) on public.productos to authenticated;
+grant insert (codigo, linea, categoria, material, nombre, precio, stock, descripcion, img, orden, activo)
+  on public.productos to authenticated;
+grant update (linea, categoria, material, nombre, precio, stock, descripcion, img, orden, activo)
+  on public.productos to authenticated;
 
 revoke all on public.admins from anon, authenticated;
 grant select on public.admins to authenticated;
 
--- 6) Productos (${filas.length}). Los que ya existen no se pisan.
-insert into public.productos (codigo, precio, stock, descripcion) values
+-- 6) Espacio de fotos: cualquiera puede verlas; solo un administrador sube o cambia
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('productos', 'productos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Admins suben fotos" on storage.objects;
+create policy "Admins suben fotos" on storage.objects
+  for insert to authenticated with check (bucket_id = 'productos' and public.es_admin());
+drop policy if exists "Admins cambian fotos" on storage.objects;
+create policy "Admins cambian fotos" on storage.objects
+  for update to authenticated using (bucket_id = 'productos' and public.es_admin());
+drop policy if exists "Admins borran fotos" on storage.objects;
+create policy "Admins borran fotos" on storage.objects
+  for delete to authenticated using (bucket_id = 'productos' and public.es_admin());
+
+-- 7) Productos del catálogo (${filas.length}).
+--    Los que ya existen solo completan los datos que estén vacíos.
+insert into public.productos (codigo, linea, categoria, material, nombre, precio, stock, descripcion, img, orden) values
 ${filas.join(",\n")}
-on conflict (codigo) do nothing;
+on conflict (codigo) do update set
+  linea     = coalesce(public.productos.linea,     excluded.linea),
+  categoria = coalesce(public.productos.categoria, excluded.categoria),
+  material  = coalesce(public.productos.material,  excluded.material),
+  nombre    = coalesce(public.productos.nombre,    excluded.nombre),
+  img       = coalesce(public.productos.img,       excluded.img),
+  orden     = coalesce(public.productos.orden,     excluded.orden);
 
 -- =========================================================
--- 7) DESPUÉS de crear el usuario de la vendedora en
---    Authentication → Users → Add user, ejecutá esto
+-- 8) Para sumar una administradora: crear el usuario en
+--    Authentication → Users → Add user, y después ejecutar
 --    (cambiando el email por el de ella):
 --
 -- insert into public.admins (user_id)

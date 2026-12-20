@@ -211,12 +211,49 @@
       <span id="admin-status">Todo guardado</span>
     </div>
     <div class="admin-bar__actions">
+      <button type="button" class="admin-bar__btn admin-bar__btn--new" id="admin-new" hidden>+ Nuevo<span class="hide-sm"> producto</span></button>
       <button type="button" class="admin-bar__btn" id="admin-catalog"><span class="hide-sm">Abrir c</span><span class="show-sm">C</span>atálogo</button>
       <button type="button" class="admin-bar__btn" id="admin-discard" disabled>Descartar</button>
       <button type="button" class="admin-bar__btn admin-bar__btn--save" id="admin-save" disabled>Guardar<span class="hide-sm"> cambios</span></button>
       <button type="button" class="admin-bar__btn admin-bar__btn--out" id="admin-logout">Salir</button>
     </div>
   </div>
+  <!-- ADMINISTRADOR: nuevo producto -->
+  <dialog class="admin-login nuevo-dlg" id="nuevo-dlg" aria-labelledby="np-title">
+    <form id="nuevo-form" class="admin-login__form">
+      <p class="admin-login__eyebrow">✦ Panel de administrador</p>
+      <h2 id="np-title">Nuevo producto</h2>
+      <div class="np-grid">
+        <label class="admin-login__field"><span>Línea</span><select id="np-linea" required></select></label>
+        <label class="admin-login__field"><span>Categoría</span><select id="np-categoria" required></select></label>
+        <label class="admin-login__field np-full" id="np-cat-nueva-box" hidden><span>Nombre de la nueva categoría</span>
+          <input id="np-cat-nueva" type="text" maxlength="60" placeholder="Ej: Relojes"></label>
+        <label class="admin-login__field np-full"><span>Nombre del producto</span>
+          <input id="np-nombre" type="text" maxlength="120" required placeholder="Ej: Aro argolla dorada"></label>
+        <label class="admin-login__field np-full"><span>Material <small>(opcional: agrupa los productos en secciones)</small></span>
+          <input id="np-material" type="text" maxlength="40" list="np-materiales" placeholder="Ej: Plata 925"></label>
+        <datalist id="np-materiales"></datalist>
+        <label class="admin-login__field"><span>Precio ($)</span>
+          <input id="np-precio" type="number" min="0" step="100" inputmode="numeric" placeholder="A consultar"></label>
+        <label class="admin-login__field"><span>Stock</span>
+          <input id="np-stock" type="number" min="0" step="1" inputmode="numeric" placeholder="Sin dato"></label>
+        <label class="admin-login__field np-full"><span>Descripción</span>
+          <textarea id="np-desc" rows="3" maxlength="400" required placeholder="Contá cómo es, medidas, colores…"></textarea></label>
+        <div class="admin-login__field np-full"><span>Foto</span>
+          <div class="np-foto">
+            <label class="adm__btn"><input id="np-foto" type="file" accept="image/*" hidden>📷 Elegir foto</label>
+            <div class="np-preview" id="np-preview"></div>
+          </div>
+        </div>
+      </div>
+      <p class="admin-login__error" id="np-error" role="alert"></p>
+      <div class="admin-login__actions">
+        <button type="button" class="btn btn--ghost" id="np-cancel">Cancelar</button>
+        <button type="submit" class="btn btn--primary" id="np-submit">Crear producto</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="productos.js"></script>

@@ -7,8 +7,10 @@
 
   /* =========================================================
      SUPABASE (base de datos)
-     La estructura del catálogo (líneas, categorías, fotos) vive en productos.js.
-     Supabase guarda lo que edita la vendedora: precio, stock y descripción.
+     El catálogo completo (categoría, nombre, foto, precio, stock, descripción, visible)
+     vive en Supabase y lo edita la vendedora desde el panel.
+     productos.js define las líneas (Mujer/Hombre/Unisex) y sirve de respaldo
+     si la base no está disponible.
      ========================================================= */
   const SB = CONFIG.supabase || {};
   const sbActivo = !!(SB.url && SB.anonKey);
@@ -30,11 +32,53 @@
     return data;
   }
 
+  const sinAcentos = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const slug = s => sinAcentos(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const natural = (a, b) => a.localeCompare(b, "es", { numeric: true, sensitivity: "base" });
+  const LINEAS = CATALOGO.map(l => ({ id: l.id, nombre: l.nombre, bajada: l.bajada }));
+  const LETRA = { mujer: "M", hombre: "H", unisex: "U" };
+
+  // Arma Línea → Categoría → Productos a partir de las filas de la base
+  function construirCatalogo(filas) {
+    const lineas = LINEAS.map(l => ({ ...l, subcategorias: [] }));
+    const porLinea = new Map(lineas.map(l => [l.id, l]));
+    for (const f of filas) {
+      const l = porLinea.get(f.linea);
+      if (!l || !f.categoria) continue;
+      const id = slug(`${f.linea}-${f.categoria}`);
+      let s = l.subcategorias.find(x => x.id === id);
+      if (!s) l.subcategorias.push(s = { id, nombre: f.categoria, productos: [] });
+      s.productos.push({
+        codigo: f.codigo, nombre: f.nombre || f.codigo, desc: f.descripcion, precio: f.precio,
+        stock: f.stock, img: f.img, material: f.material, orden: f.orden, activo: f.activo !== false
+      });
+    }
+    lineas.forEach(l => l.subcategorias.sort((a, b) => natural(a.nombre, b.nombre)));
+    return lineas;
+  }
+
+  let modoAdmin = false;
+  let pendientes = {}; // { CODIGO: { precio, stock, desc, nombre, img, activo } }
   let CAT = structuredClone(CATALOGO);
+  let catalogoEnBase = false; // true cuando la base ya tiene el catálogo completo
   async function cargarCatalogo() {
     if (!sbActivo) return false;
     try {
-      const filas = await sb("/rest/v1/productos?select=codigo,precio,stock,descripcion");
+      const t = modoAdmin ? await token() : undefined;
+      let filas;
+      try {
+        filas = await sb("/rest/v1/productos?select=*&order=orden.asc.nullslast,codigo.asc", { token: t });
+      } catch (e) {
+        if (e.status !== 400) throw e;
+        // Base todavía sin las columnas nuevas (falta ejecutar supabase/setup.sql)
+        filas = await sb("/rest/v1/productos?select=codigo,precio,stock,descripcion", { token: t });
+      }
+      if (filas.some(f => f.linea)) {
+        CAT = construirCatalogo(filas);
+        catalogoEnBase = true;
+        return true;
+      }
+      // Base sin actualizar (solo precio/stock/descripción): se combinan con productos.js
       const porCodigo = new Map(filas.map(f => [f.codigo, f]));
       const nuevo = structuredClone(CATALOGO);
       for (const l of nuevo) for (const s of l.subcategorias) for (const p of s.productos) {
@@ -42,6 +86,7 @@
         if (f) { p.precio = f.precio; p.stock = f.stock; p.desc = f.descripcion; }
       }
       CAT = nuevo;
+      catalogoEnBase = false;
       return true;
     } catch (e) {
       console.warn("No se pudo leer Supabase; se muestran los datos de productos.js.", e);
@@ -181,6 +226,13 @@
 
     const edicion = `
             <div class="adm" data-codigo="${esc(p.codigo)}">
+              ${catalogoEnBase ? `
+              <label class="adm__f adm__f--full"><span>Nombre</span>
+                <input type="text" maxlength="120" data-field="nombre" value="${esc(p.nombre)}"></label>
+              <div class="adm__f adm__f--full adm__foto">
+                <label class="adm__btn"><input type="file" accept="image/*" data-foto hidden>📷 Cambiar foto</label>
+                <label class="adm__check"><input type="checkbox" data-field="activo" ${p.activo !== false ? "checked" : ""}> Visible en la tienda</label>
+              </div>` : ""}
               <label class="adm__f"><span>Precio ($)</span>
                 <input type="number" min="0" step="100" inputmode="numeric" data-field="precio" value="${p.precio ?? ""}" placeholder="A consultar"></label>
               <div class="adm__f"><span>Stock</span>
@@ -194,9 +246,10 @@
             </div>`;
 
     return `
-        <article class="product${out ? " product--out" : ""}${admin && pendientes[p.codigo] ? " is-dirty" : ""}">
+        <article class="product${out ? " product--out" : ""}${p.activo === false ? " product--oculto" : ""}${admin && pendientes[p.codigo] ? " is-dirty" : ""}">
           <div class="product__media">
             ${imgTag(p.img, p.nombre)}
+            ${p.activo === false ? `<span class="product__oculto">Oculto</span>` : ""}
             ${p.tag && !out ? `<span class="product__tag">${esc(p.tag)}</span>` : ""}
             ${stockBadge(p)}
           </div>
@@ -279,7 +332,7 @@
     const t = e.target.closest(".tab, .vitrina__line");
     if (t) renderVitrina(t.dataset.line, t.dataset.sub);
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !vit.hidden && !$("#admin-login").open) closeVitrina(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !vit.hidden && !$("#admin-login").open && !$("#nuevo-dlg").open) closeVitrina(); });
 
   /* ---------- Oferta ---------- */
   const o = CONFIG.oferta;
@@ -308,11 +361,14 @@
   });
 
   /* ---------- Footer: qué vendemos ---------- */
-  $("#footer-sell").innerHTML = CAT.map(l => `
+  function renderFooter() {
+    $("#footer-sell").innerHTML = CAT.map(l => `
     <div>
       <p class="footer__line">${esc(l.nombre)}</p>
       <ul><li><button class="footer__all" data-line="${l.id}" data-sub="todo">✦ Ver todo</button></li>${l.subcategorias.map(s => `<li><button data-line="${l.id}" data-sub="${s.id}">${esc(s.nombre)}</button></li>`).join("")}</ul>
     </div>`).join("");
+  }
+  renderFooter();
   $("#footer-sell").addEventListener("click", e => {
     const b = e.target.closest("button");
     if (b) openVitrina(b.dataset.line, b.dataset.sub, b);
@@ -329,8 +385,6 @@
      MODO ADMINISTRADOR
      Editar precio, stock y descripción desde la misma página.
      ========================================================= */
-  let modoAdmin = false;
-  let pendientes = {}; // { CODIGO: { precio, stock, desc } }
   const loginDlg = $("#admin-login");
   const bar = $("#admin-bar");
 
@@ -357,15 +411,23 @@
 
   function rerender() {
     renderMenu();
-    if (!vit.hidden && vistaActual) renderVitrina(vistaActual.lineId, vistaActual.subId, true);
+    renderFooter();
+    if (!vit.hidden && vistaActual) {
+      const l = CAT.find(x => x.id === vistaActual.lineId);
+      const existe = vistaActual.subId === "todo" || (l && l.subcategorias.some(s => s.id === vistaActual.subId));
+      renderVitrina(vistaActual.lineId, existe ? vistaActual.subId : "todo", true);
+    }
   }
 
-  function setModoAdmin(on) {
+  async function setModoAdmin(on) {
     modoAdmin = on;
     document.body.classList.toggle("is-admin", on);
     bar.hidden = !on;
+    $("#admin-new").hidden = !(on && catalogoEnBase);
     actualizarBarra();
     rerender();
+    // El administrador ve también los productos ocultos
+    if (await cargarCatalogo()) { $("#admin-new").hidden = !(on && catalogoEnBase); rerender(); }
   }
 
   /* ---------- Sesión de Supabase (se guarda en este navegador) ---------- */
@@ -446,14 +508,22 @@
     const p = buscar(codigo);
     const campo = input.dataset.field;
     let valor = input.value;
-    if (campo !== "desc") {
+    if (campo === "precio" || campo === "stock") {
       valor = String(valor).trim() === "" ? null : Math.max(0, Math.round(Number(valor)));
       if (valor !== null && !Number.isFinite(valor)) return;
+    } else if (campo === "activo") {
+      valor = input.checked;
     }
     p[campo] = valor;
     (pendientes[codigo] ||= {})[campo] = valor;
     const card = box.closest(".product");
     card.classList.add("is-dirty");
+    if (campo === "activo") {
+      card.classList.toggle("product--oculto", !valor);
+      card.querySelector(".product__oculto")?.remove();
+      if (!valor) card.querySelector(".product__media").insertAdjacentHTML("beforeend", `<span class="product__oculto">Oculto</span>`);
+    }
+    if (campo === "nombre") card.querySelector("h3").textContent = valor;
     if (campo === "stock") {
       card.classList.toggle("product--out", valor === 0);
       card.querySelector(".stock")?.remove();
@@ -461,7 +531,64 @@
     }
     actualizarBarra();
   }
-  vit.addEventListener("input", e => { if (modoAdmin && e.target.matches("[data-field]")) registrarCambio(e.target); });
+  vit.addEventListener("input", e => { if (modoAdmin && e.target.matches("[data-field]:not([type=checkbox])")) registrarCambio(e.target); });
+  vit.addEventListener("change", e => { if (modoAdmin && e.target.matches("input[type=checkbox][data-field]")) registrarCambio(e.target); });
+
+  /* ---------- Fotos: se achican en el navegador y se suben a Supabase ---------- */
+  async function prepararFoto(file) {
+    let bmp;
+    try { bmp = await createImageBitmap(file); }
+    catch { throw new Error("No se pudo leer la foto. Si es de iPhone (HEIC), subila desde el celular o pasala a JPG."); }
+    const escala = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * escala);
+    c.height = Math.round(bmp.height * escala);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise((ok, mal) => c.toBlob(b => b ? ok(b) : mal(new Error("No se pudo procesar la foto.")), "image/jpeg", 0.82));
+  }
+  async function subirFoto(file, carpeta, codigo) {
+    const t = await token();
+    if (!t) throw new Error("Tu sesión venció. Volvé a ingresar.");
+    const blob = await prepararFoto(file);
+    const ruta = `${carpeta}/${codigo.toLowerCase()}-${Date.now()}.jpg`;
+    const base = SB.url.replace(/\/$/, "") + "/storage/v1/object";
+    const r = await fetch(`${base}/productos/${ruta}`, {
+      method: "POST", headers: { apikey: SB.anonKey, Authorization: `Bearer ${t}`, "Content-Type": "image/jpeg" }, body: blob
+    });
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      throw new Error("No se pudo subir la foto: " + (d.message || d.error || r.status));
+    }
+    return `${base}/public/productos/${ruta}`;
+  }
+  vit.addEventListener("change", async e => {
+    const input = modoAdmin && e.target.closest("input[data-foto]");
+    if (!input || !input.files[0]) return;
+    const box = input.closest(".adm");
+    const codigo = box.dataset.codigo;
+    const p = buscar(codigo);
+    const card = box.closest(".product");
+    const etiqueta = input.parentElement;
+    etiqueta.classList.add("is-busy");
+    try {
+      const l = CAT.find(x => x.subcategorias.some(s => s.productos.includes(p)));
+      const s = l.subcategorias.find(x => x.productos.includes(p));
+      const url = await subirFoto(input.files[0], `${l.id}/${slug(s.nombre)}`, codigo);
+      p.img = url;
+      (pendientes[codigo] ||= {}).img = url;
+      card.classList.add("is-dirty");
+      const media = card.querySelector(".product__media");
+      media.querySelector("img, .ph")?.remove();
+      media.insertAdjacentHTML("afterbegin", imgTag(url, p.nombre));
+      actualizarBarra();
+      toast("Foto cargada. Tocá Guardar para que la vean los clientes.");
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      etiqueta.classList.remove("is-busy");
+      input.value = "";
+    }
+  });
   vit.addEventListener("click", e => {
     const b = modoAdmin && e.target.closest("[data-step]");
     if (!b) return;
@@ -488,6 +615,9 @@
       if ("precio" in c) fila.precio = c.precio;
       if ("stock" in c) fila.stock = c.stock;
       if ("desc" in c) fila.descripcion = String(c.desc).trim();
+      if ("nombre" in c) fila.nombre = String(c.nombre).trim();
+      if ("img" in c) fila.img = c.img;
+      if ("activo" in c) fila.activo = c.activo;
       try {
         const res = await sb(`/rest/v1/productos?codigo=eq.${encodeURIComponent(codigo)}`,
           { method: "PATCH", body: fila, token: t, prefer: "return=representation" });
@@ -495,7 +625,7 @@
         delete pendientes[codigo];
         ok++;
       } catch (err) {
-        const m = /check constraint/i.test(err.message) ? "algún valor no es válido (precio/stock ≥ 0, descripción de 1 a 400 letras)" : mensajeError(err);
+        const m = /check constraint/i.test(err.message) ? "algún valor no es válido (precio/stock ≥ 0, nombre y descripción no pueden quedar vacíos)" : mensajeError(err);
         errores.push(`${codigo}: ${m}`);
       }
     }
@@ -519,6 +649,106 @@
     actualizarBarra();
     rerender();
     toast("Se descartaron los cambios.");
+  });
+
+  /* ---------- Nuevo producto ---------- */
+  const nuevoDlg = $("#nuevo-dlg");
+  const NUEVA_CAT = "__nueva__";
+  function opcionesCategoria(lineId, elegida) {
+    const l = CAT.find(x => x.id === lineId);
+    $("#np-categoria").innerHTML = (l ? l.subcategorias : []).map(s =>
+      `<option value="${esc(s.nombre)}"${s.nombre === elegida ? " selected" : ""}>${esc(s.nombre)}</option>`).join("") +
+      `<option value="${NUEVA_CAT}">+ Nueva categoría…</option>`;
+    actualizarCategoria();
+  }
+  function actualizarCategoria() {
+    const nueva = $("#np-categoria").value === NUEVA_CAT;
+    $("#np-cat-nueva-box").hidden = !nueva;
+    $("#np-cat-nueva").required = nueva;
+    // Sugerencias de material según la categoría elegida
+    const l = CAT.find(x => x.id === $("#np-linea").value);
+    const s = l && l.subcategorias.find(x => x.nombre === $("#np-categoria").value);
+    const mats = [...new Set((s ? s.productos : CAT.flatMap(x => x.subcategorias.flatMap(y => y.productos))).map(p => p.material).filter(Boolean))];
+    $("#np-materiales").innerHTML = mats.map(m => `<option value="${esc(m)}">`).join("");
+  }
+  $("#np-linea").addEventListener("change", () => opcionesCategoria($("#np-linea").value));
+  $("#np-categoria").addEventListener("change", actualizarCategoria);
+  $("#np-foto").addEventListener("change", () => {
+    const f = $("#np-foto").files[0];
+    $("#np-preview").innerHTML = f ? `<img src="${URL.createObjectURL(f)}" alt="">` : "";
+  });
+  $("#np-cancel").addEventListener("click", () => nuevoDlg.close());
+
+  $("#admin-new").addEventListener("click", () => {
+    $("#nuevo-form").reset();
+    $("#np-error").textContent = "";
+    $("#np-preview").innerHTML = "";
+    const lineId = vistaActual?.lineId || CAT[0].id;
+    const l = CAT.find(x => x.id === lineId);
+    const sub = vistaActual && l?.subcategorias.find(s => s.id === vistaActual.subId);
+    $("#np-linea").innerHTML = CAT.map(x => `<option value="${x.id}"${x.id === lineId ? " selected" : ""}>${esc(x.nombre)}</option>`).join("");
+    opcionesCategoria(lineId, sub?.nombre);
+    nuevoDlg.showModal();
+    $("#np-nombre").focus();
+  });
+
+  // Código automático: SP-M-AROS-01, SP-M-AROS-02… (el siguiente libre)
+  function nuevoCodigo(lineId, categoria) {
+    const abrev = (sinAcentos(categoria).toUpperCase().replace(/[^A-Z]/g, "") || "PROD").slice(0, 4);
+    const prefijo = `SP-${LETRA[lineId]}-${abrev}-`;
+    const todos = new Set(CAT.flatMap(l => l.subcategorias.flatMap(s => s.productos.map(p => p.codigo))));
+    let n = 1;
+    for (const c of todos) if (c.startsWith(prefijo)) n = Math.max(n, (parseInt(c.slice(prefijo.length), 10) || 0) + 1);
+    while (todos.has(prefijo + String(n).padStart(2, "0"))) n++;
+    return prefijo + String(n).padStart(2, "0");
+  }
+
+  $("#nuevo-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = $("#np-submit");
+    btn.disabled = true;
+    btn.textContent = "Creando…";
+    $("#np-error").textContent = "";
+    try {
+      const t = await token();
+      if (!t) throw new Error("Tu sesión venció. Volvé a ingresar.");
+      const lineId = $("#np-linea").value;
+      const elegida = $("#np-categoria").value;
+      const categoria = (elegida === NUEVA_CAT ? $("#np-cat-nueva").value : elegida).trim().replace(/\s+/g, " ");
+      if (!categoria) throw new Error("Elegí o escribí una categoría.");
+      // Si escribe una categoría que ya existe (con otra mayúscula), se usa la existente
+      const l = CAT.find(x => x.id === lineId);
+      const existente = l.subcategorias.find(s => slug(s.nombre) === slug(categoria));
+      const catFinal = existente ? existente.nombre : categoria[0].toUpperCase() + categoria.slice(1);
+      const precioTxt = $("#np-precio").value.trim(), stockTxt = $("#np-stock").value.trim();
+      const orden = Math.max(0, ...CAT.flatMap(x => x.subcategorias.flatMap(s => s.productos.map(p => p.orden || 0)))) + 10;
+      const codigo = nuevoCodigo(lineId, catFinal);
+      const fila = {
+        codigo, linea: lineId, categoria: catFinal,
+        material: $("#np-material").value.trim() || null,
+        nombre: $("#np-nombre").value.trim(),
+        precio: precioTxt === "" ? null : Math.max(0, Math.round(Number(precioTxt))),
+        stock: stockTxt === "" ? null : Math.max(0, Math.round(Number(stockTxt))),
+        descripcion: $("#np-desc").value.trim(),
+        img: null, orden, activo: true
+      };
+      const foto = $("#np-foto").files[0];
+      if (foto) { btn.textContent = "Subiendo foto…"; fila.img = await subirFoto(foto, `${lineId}/${slug(catFinal)}`, codigo); }
+      await sb("/rest/v1/productos", { method: "POST", body: fila, token: t, prefer: "return=representation" });
+      nuevoDlg.close();
+      await cargarCatalogo();
+      $("#admin-new").hidden = false;
+      rerender();
+      openVitrina(lineId, slug(`${lineId}-${catFinal}`));
+      toast(`✓ Se creó "${fila.nombre}" (${codigo}). Ya lo ven los clientes.`);
+    } catch (err) {
+      const m = err.status === 409 ? "Ya existe un producto con ese código. Probá de nuevo." :
+        /check constraint/i.test(err.message) ? "Revisá los datos: nombre y descripción no pueden quedar vacíos." : mensajeError(err);
+      $("#np-error").textContent = m;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Crear producto";
+    }
   });
 
   // Ver catálogo desde la barra

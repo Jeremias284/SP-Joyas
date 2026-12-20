@@ -83,12 +83,23 @@ supabase: {
 1. Al final de la página (footer), tocá **"Acceso administrador"** e ingresá **email y contraseña**.
 2. Aparece abajo la barra **✎ Modo administrador**. Tocá **Catálogo** o abrí cualquier categoría.
 3. En cada producto podés cambiar:
-   - **Precio** (en pesos, sin puntos).
+   - **Nombre**.
+   - **Foto**: tocá **📷 Cambiar foto** y elegí una del celular o la PC. Se achica sola antes de subirse.
+   - **Visible en la tienda**: destildalo para **ocultar** un producto (por ejemplo, si se discontinuó).
+     Los clientes dejan de verlo; vos lo seguís viendo con el cartel rojo "Oculto" y lo podés volver a mostrar.
+   - **Precio** (en pesos, sin puntos). Vacío = "Consultar precio".
    - **Stock**: con **−** y **+** o escribiendo el número. **0 = Sin stock**: el producto se ve gris y se desactiva WhatsApp.
    - **Descripción** (hasta 400 caracteres).
 4. Lo que cambiaste se marca en dorado ("sin guardar"). Tocá **Guardar**.
 5. Los clientes ven los cambios al entrar o, si ya tienen la página abierta, en menos de un minuto.
 6. **Descartar** vuelve a lo último guardado. **Salir** cierra la sesión.
+
+**Crear un producto nuevo:** en la barra de abajo tocá **+ Nuevo producto**.
+Elegí la línea y la categoría (o **+ Nueva categoría…** para crear una), completá nombre, precio, stock,
+descripción, material (opcional) y foto, y tocá **Crear producto**. El código (SP-M-AROS-01…) se arma solo
+y el producto aparece al instante en la tienda.
+
+> Fotos de iPhone (HEIC): desde el mismo iPhone se suben bien. Desde una PC con Windows, pasalas antes a JPG.
 
 La sesión queda abierta en ese navegador hasta que toques **Salir**.
 
@@ -99,7 +110,7 @@ La sesión queda abierta en ese navegador hasta que toques **Salir**.
 **¿Cómo veo o corrijo los datos directamente?**
 Supabase → **Table Editor** → `productos`. Ahí se ve todo y también se puede editar.
 
-**¿Cómo agrego productos o fotos nuevas?**
+**¿Cómo cargo muchas fotos de una vez?** (para uno o dos productos, usá **+ Nuevo producto** en el panel)
 1. Poné las fotos en `fotos-originales/`, en la carpeta de su línea y categoría
    (por ejemplo `MUJER/AROS/PLATA 925/`). Nombre de la foto: **código y precio**, ej. `SP-M-AROPLATA-N102.$14500.jpg`.
    - Varias fotos del mismo producto: mismo código (`…N102.$14500.jpg`, `…N102 (2).jpg`).
@@ -111,7 +122,7 @@ Supabase → **Table Editor** → `productos`. Ahí se ve todo y también se pue
    Convierte las fotos de iPhone (HEIC), las achica y actualiza `productos.js` y `supabase/setup.sql`.
    Revisá `herramientas/reporte-importacion.txt`: avisa precios repetidos, fotos sin precio, etc.
 3. En Supabase → SQL Editor, volvé a ejecutar `supabase/setup.sql`: suma los productos nuevos
-   **sin pisar** lo que la vendedora ya cargó.
+   **sin pisar** lo que la vendedora ya cargó o creó desde el panel.
 4. Subí los cambios a GitHub (Netlify publica solo).
 
 > La primera vez en una PC nueva, instalá la herramienta: `cd herramientas` y `npm install heic-convert@2`.
