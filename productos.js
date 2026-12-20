@@ -14,8 +14,8 @@ const CONFIG = {
   // La "anon key" / "publishable key" es PÚBLICA por diseño: la seguridad la dan los permisos de supabase/setup.sql.
   // Si quedan vacíos, la página muestra los datos de este archivo y el panel de administrador queda desactivado.
   supabase: {
-    url: "",      // ej: "https://abcdefgh.supabase.co"
-    anonKey: ""   // ej: "sb_publishable_..." o "eyJhbGciOi..."
+    url: "https://kmtfyvrgtkrprbbfvwpw.supabase.co",
+    anonKey: "sb_publishable_7DIvRMoqC8N_gHo49No15g_oUzEdP6-"
   },
 
   // Si lo dejás vacío, la web dice que la dirección se pasa por WhatsApp.
