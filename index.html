@@ -72,13 +72,12 @@
     <section class="offer" id="oferta">
       <div class="offer__card">
         <div class="offer__stamp" aria-hidden="true"><span>OFERTA</span></div>
+        <button type="button" class="offer__edit" id="offer-edit" hidden>✎ Editar oferta</button>
         <p class="chapter chapter--light">✦ La oferta del día</p>
         <h2 id="offer-name">Combo Regalo Resuelto</h2>
-        <p class="offer__lead">El regalo que siempre queda bien, armado, envuelto y con tu dedicatoria. Vos solo lo entregás y te llevás el "¡me encantó!".</p>
+        <p class="offer__lead" id="offer-lead"></p>
 
-        <div class="offer__img">
-          <img src="https://plain-enam-prod-public.komododecks.com/202611/30/eplgsNHceI83wYeLqBSf/image.jpg" alt="Cadenita y aros del Combo Regalo Resuelto" />
-        </div>
+        <div class="offer__img" id="offer-img"></div>
 
         <ul class="offer__list" id="offer-list"><!-- app.js --></ul>
 
@@ -250,6 +249,37 @@
       <div class="admin-login__actions">
         <button type="button" class="btn btn--ghost" id="np-cancel">Cancelar</button>
         <button type="submit" class="btn btn--primary" id="np-submit">Crear producto</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ADMINISTRADOR: editar la oferta del día -->
+  <dialog class="admin-login nuevo-dlg" id="oferta-dlg" aria-labelledby="of-title">
+    <form id="oferta-form" class="admin-login__form">
+      <p class="admin-login__eyebrow">✦ Panel de administrador</p>
+      <h2 id="of-title">Oferta del día</h2>
+      <div class="np-grid">
+        <label class="admin-login__field np-full"><span>Nombre de la oferta</span>
+          <input id="of-nombre" type="text" maxlength="120" required placeholder="Ej: Combo Regalo Resuelto"></label>
+        <label class="admin-login__field np-full"><span>Descripción</span>
+          <textarea id="of-desc" rows="3" maxlength="400" required></textarea></label>
+        <label class="admin-login__field np-full"><span>Qué incluye <small>(uno por renglón)</small></span>
+          <textarea id="of-incluye" rows="4" placeholder="Cadenita a elección&#10;Par de aros a elección"></textarea></label>
+        <label class="admin-login__field"><span>Precio por separado ($) <small>(tachado)</small></span>
+          <input id="of-antes" type="number" min="0" step="100" inputmode="numeric" placeholder="Opcional"></label>
+        <label class="admin-login__field"><span>Precio de la oferta ($)</span>
+          <input id="of-precio" type="number" min="0" step="100" inputmode="numeric" placeholder="A consultar"></label>
+        <div class="admin-login__field np-full"><span>Foto</span>
+          <div class="np-foto">
+            <label class="adm__btn"><input id="of-foto" type="file" accept="image/*" hidden>📷 Cambiar foto</label>
+            <div class="np-preview" id="of-preview"></div>
+          </div>
+        </div>
+      </div>
+      <p class="admin-login__error" id="of-error" role="alert"></p>
+      <div class="admin-login__actions">
+        <button type="button" class="btn btn--ghost" id="of-cancel">Cancelar</button>
+        <button type="submit" class="btn btn--primary" id="of-submit">Guardar oferta</button>
       </div>
     </form>
   </dialog>

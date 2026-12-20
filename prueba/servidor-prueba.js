@@ -43,7 +43,7 @@ const CRED = credenciales();
 
 /* ---------- "Base de datos" en memoria, cargada desde productos.js ---------- */
 const ctx = {};
-vm.runInNewContext(fs.readFileSync(path.join(ROOT, "productos.js"), "utf8") + ";this.c=CATALOGO;", ctx);
+vm.runInNewContext(fs.readFileSync(path.join(ROOT, "productos.js"), "utf8") + ";this.c=CATALOGO;this.o=CONFIG.oferta;", ctx);
 const db = new Map();
 let orden = 0;
 for (const l of ctx.c) for (const s of l.subcategorias) for (const p of s.productos) {
@@ -54,6 +54,8 @@ for (const l of ctx.c) for (const s of l.subcategorias) for (const p of s.produc
   });
 }
 const fotos = new Map(); // ruta → Buffer
+let oferta = { nombre: ctx.o.nombre, descripcion: ctx.o.descripcion, incluye: [...ctx.o.incluye],
+  precio_separado: ctx.o.precioSeparado ?? null, precio: ctx.o.precioCombo ?? null, img: ctx.o.img || null };
 
 const tokens = new Map(), refreshes = new Map();
 const emitir = email => {
@@ -141,6 +143,29 @@ http.createServer(async (req, res) => {
       Object.assign(db.get(codigo), b);
       console.log(`✔ Guardado ${codigo}:`, JSON.stringify(b));
       return json(res, 200, [db.get(codigo)]);
+    }
+    if (u.pathname === "/rest/v1/productos" && req.method === "DELETE") {
+      const codigo = (u.searchParams.get("codigo") || "").replace(/^eq\./, "");
+      if (!esAdmin(req) || !db.has(codigo)) return json(res, 200, []);
+      const fila = db.get(codigo); db.delete(codigo);
+      console.log(`✔ Eliminado ${codigo}`);
+      return json(res, 200, [fila]);
+    }
+    if (u.pathname === "/rest/v1/oferta" && req.method === "GET") return json(res, 200, [oferta]);
+    if (u.pathname === "/rest/v1/oferta" && req.method === "PATCH") {
+      const b = await leer(req);
+      const ok = ["nombre", "descripcion", "incluye", "precio_separado", "precio", "img"];
+      if (Object.keys(b).some(k => !ok.includes(k))) return json(res, 401, { message: "permission denied" });
+      if (!esAdmin(req)) return json(res, 200, []);
+      if (("nombre" in b && !String(b.nombre).trim()) || ("descripcion" in b && !String(b.descripcion).trim())) return json(res, 400, { message: "violates check constraint (oferta)" });
+      oferta = { ...oferta, ...b };
+      console.log("✔ Oferta guardada:", oferta.nombre);
+      return json(res, 200, [oferta]);
+    }
+    if (u.pathname.startsWith("/storage/v1/object/productos/") && req.method === "DELETE") {
+      if (!esAdmin(req)) return json(res, 403, { message: "Unauthorized" });
+      fotos.delete(decodeURIComponent(u.pathname.slice("/storage/v1/object/productos/".length)));
+      return json(res, 200, { message: "Successfully deleted" });
     }
     if (u.pathname.startsWith("/storage/v1/object/productos/") && req.method === "POST") {
       if (!esAdmin(req)) return json(res, 403, { message: "new row violates row-level security policy" });

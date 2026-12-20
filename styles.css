@@ -526,3 +526,19 @@ body.is-admin .product--out .product__media img { opacity: .7; }
 .np-foto { display: flex; align-items: center; gap: 14px; }
 .np-preview img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; }
 @media (max-width: 520px) { .np-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Panel: eliminar producto y editar oferta ---------- */
+.adm__del { padding: 8px 12px; border: 1.5px solid #E3B9AF; border-radius: 999px; background: #fff; color: #B0452F; font: 700 .8rem/1 var(--f-body); cursor: pointer; }
+.adm__del:hover { background: #B0452F; border-color: #B0452F; color: #fff; }
+.adm__del:disabled { opacity: .5; cursor: wait; }
+.offer__edit {
+  position: absolute; top: 18px; left: 18px; z-index: 2; padding: 10px 16px; border-radius: 999px;
+  border: 0; background: var(--champagne); color: var(--tinta); font: 700 .85rem/1 var(--f-body); cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .25);
+}
+.offer__edit:hover { background: #F2D9A6; }
+@media (max-width: 640px) {
+  .admin-bar__actions { grid-template-columns: repeat(5, auto); gap: 4px; }
+  .admin-bar__actions > [hidden] { display: none !important; }
+  .admin-bar__btn { padding: 9px 6px; font-size: .7rem; }
+}

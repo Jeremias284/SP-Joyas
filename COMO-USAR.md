@@ -85,8 +85,9 @@ supabase: {
 3. En cada producto podés cambiar:
    - **Nombre**.
    - **Foto**: tocá **📷 Cambiar foto** y elegí una del celular o la PC. Se achica sola antes de subirse.
-   - **Visible en la tienda**: destildalo para **ocultar** un producto (por ejemplo, si se discontinuó).
+   - **Visible en la tienda**: destildalo para **ocultar** un producto por un tiempo (por ejemplo, sin mercadería).
      Los clientes dejan de verlo; vos lo seguís viendo con el cartel rojo "Oculto" y lo podés volver a mostrar.
+   - **🗑 Eliminar**: lo borra **definitivamente** (pide confirmación y no se puede deshacer).
    - **Precio** (en pesos, sin puntos). Vacío = "Consultar precio".
    - **Stock**: con **−** y **+** o escribiendo el número. **0 = Sin stock**: el producto se ve gris y se desactiva WhatsApp.
    - **Descripción** (hasta 400 caracteres).
@@ -98,6 +99,10 @@ supabase: {
 Elegí la línea y la categoría (o **+ Nueva categoría…** para crear una), completá nombre, precio, stock,
 descripción, material (opcional) y foto, y tocá **Crear producto**. El código (SP-M-AROS-01…) se arma solo
 y el producto aparece al instante en la tienda.
+
+**Cambiar la oferta del día:** con la sesión iniciada, bajá hasta la oferta y tocá **✎ Editar oferta**.
+Podés cambiar el nombre, la descripción, qué incluye (uno por renglón), el precio por separado (tachado),
+el precio de la oferta y la foto. Tocá **Guardar oferta** y los clientes la ven al instante.
 
 > Fotos de iPhone (HEIC): desde el mismo iPhone se suben bien. Desde una PC con Windows, pasalas antes a JPG.
 

@@ -27,7 +27,10 @@ const CONFIG = {
 
   // Oferta principal (sección ✦ 07)
   oferta: {
+    // Valores de respaldo: la oferta real se edita desde el panel (se guarda en Supabase)
     nombre: "Combo Regalo Resuelto",
+    descripcion: "El regalo que siempre queda bien, armado, envuelto y con tu dedicatoria. Vos solo lo entregás y te llevás el \"¡me encantó!\".",
+    img: "https://plain-enam-prod-public.komododecks.com/202611/30/eplgsNHceI83wYeLqBSf/image.jpg",
     precioSeparado: 25900,
     precioCombo: 19900,
     incluye: [

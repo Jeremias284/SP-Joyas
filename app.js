@@ -232,6 +232,7 @@
               <div class="adm__f adm__f--full adm__foto">
                 <label class="adm__btn"><input type="file" accept="image/*" data-foto hidden>📷 Cambiar foto</label>
                 <label class="adm__check"><input type="checkbox" data-field="activo" ${p.activo !== false ? "checked" : ""}> Visible en la tienda</label>
+                <button type="button" class="adm__del" data-eliminar>🗑 Eliminar</button>
               </div>` : ""}
               <label class="adm__f"><span>Precio ($)</span>
                 <input type="number" min="0" step="100" inputmode="numeric" data-field="precio" value="${p.precio ?? ""}" placeholder="A consultar"></label>
@@ -335,22 +336,48 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !vit.hidden && !$("#admin-login").open && !$("#nuevo-dlg").open) closeVitrina(); });
 
   /* ---------- Oferta ---------- */
-  const o = CONFIG.oferta;
-  $("#offer-name").textContent = o.nombre;
-  $("#offer-list").innerHTML = o.incluye.map(i => `<li>${esc(i)}</li>`).join("");
-  $("#offer-was").textContent = money(o.precioSeparado);
-  $("#offer-now").textContent = money(o.precioCombo);
-  $("#offer-save").textContent = `Ahorrás ${money(o.precioSeparado - o.precioCombo)} y te llevás el regalo listo para entregar`;
-  document.querySelectorAll(".js-offer").forEach(a =>
-    a.dataset.msg = [
+  // Se lee de Supabase (tabla "oferta"); si no está, se usa CONFIG.oferta de productos.js
+  let OFERTA = {
+    nombre: CONFIG.oferta.nombre, descripcion: CONFIG.oferta.descripcion || "", incluye: CONFIG.oferta.incluye || [],
+    precio_separado: CONFIG.oferta.precioSeparado ?? null, precio: CONFIG.oferta.precioCombo ?? null, img: CONFIG.oferta.img || null
+  };
+  let ofertaEnBase = false;
+  async function cargarOferta() {
+    if (!sbActivo) return;
+    try {
+      const filas = await sb("/rest/v1/oferta?select=nombre,descripcion,incluye,precio_separado,precio,img&id=eq.1");
+      if (filas && filas[0]) { OFERTA = filas[0]; ofertaEnBase = true; }
+    } catch { /* tabla todavía no creada: queda la de productos.js */ }
+  }
+  function renderOferta() {
+    const o = OFERTA;
+    const conPrecio = typeof o.precio === "number";
+    const conAntes = typeof o.precio_separado === "number" && conPrecio && o.precio_separado > o.precio;
+    $("#offer-name").textContent = o.nombre;
+    $("#offer-lead").textContent = o.descripcion;
+    $("#offer-img").innerHTML = o.img ? imgTag(o.img, o.nombre) : "";
+    $("#offer-img").hidden = !o.img;
+    $("#offer-list").innerHTML = (o.incluye || []).map(i => `<li>${esc(i)}</li>`).join("");
+    $("#offer-list").hidden = !(o.incluye || []).length;
+    $("#offer-was").textContent = conAntes ? money(o.precio_separado) : "";
+    $("#offer-was").parentElement.hidden = !conAntes;
+    $("#offer-now").textContent = conPrecio ? money(o.precio) : "Consultá el precio";
+    $("#offer-save").textContent = conAntes ? `Ahorrás ${money(o.precio_separado - o.precio)}` : "";
+    $("#offer-save").hidden = !conAntes;
+    const msg = [
       "¡Hola *SP Joyas*! ✨",
       "Quiero la *oferta del día:*",
       "",
-      `✦ *Combo:* ${o.nombre}`,
-      `✦ *Precio:* ${money(o.precioCombo)}`,
+      `✦ *Oferta:* ${o.nombre}`,
+      `✦ *Precio:* ${conPrecio ? money(o.precio) : "a consultar"}`,
+      ...(o.img ? [`✦ *Foto:* ${new URL(o.img, location.href).href}`] : []),
       "",
-      "▸ ¿Qué modelos de cadenita y aros tienen disponibles hoy?"
-    ].join("\n"));
+      "▸ ¿Qué opciones tienen disponibles hoy?"
+    ].join("\n");
+    document.querySelectorAll(".js-offer").forEach(a => { a.dataset.msg = msg; a.href = waLink(msg); });
+  }
+  await cargarOferta();
+  renderOferta();
 
   /* ---------- Links genéricos de WhatsApp ---------- */
   document.querySelectorAll(".js-wa").forEach(a => {
@@ -424,6 +451,7 @@
     document.body.classList.toggle("is-admin", on);
     bar.hidden = !on;
     $("#admin-new").hidden = !(on && catalogoEnBase);
+    $("#offer-edit").hidden = !(on && ofertaEnBase);
     actualizarBarra();
     rerender();
     // El administrador ve también los productos ocultos
@@ -651,6 +679,94 @@
     toast("Se descartaron los cambios.");
   });
 
+  /* ---------- Eliminar producto ---------- */
+  const PREFIJO_FOTOS = sbActivo ? SB.url.replace(/\/$/, "") + "/storage/v1/object/public/productos/" : null;
+  async function borrarFotoSubida(url) {
+    // Solo las fotos subidas desde el panel (las del catálogo original quedan en la página)
+    if (!url || !PREFIJO_FOTOS || !url.startsWith(PREFIJO_FOTOS)) return;
+    const t = await token();
+    await fetch(SB.url.replace(/\/$/, "") + "/storage/v1/object/productos/" + url.slice(PREFIJO_FOTOS.length),
+      { method: "DELETE", headers: { apikey: SB.anonKey, Authorization: `Bearer ${t}` } }).catch(() => {});
+  }
+  vit.addEventListener("click", async e => {
+    const b = modoAdmin && e.target.closest("[data-eliminar]");
+    if (!b) return;
+    const codigo = b.closest(".adm").dataset.codigo;
+    const p = buscar(codigo);
+    if (!confirm(`¿Eliminar "${p.nombre}" (${codigo})?\n\nSe borra definitivamente y no se puede deshacer.\nSi solo querés que no se vea por un tiempo, destildá "Visible en la tienda".`)) return;
+    b.disabled = true;
+    try {
+      const t = await token();
+      if (!t) throw new Error("Tu sesión venció. Volvé a ingresar.");
+      const res = await sb(`/rest/v1/productos?codigo=eq.${encodeURIComponent(codigo)}`, { method: "DELETE", token: t, prefer: "return=representation" });
+      if (!Array.isArray(res) || !res.length) throw new Error("No se pudo eliminar (sin permiso o ya no existe).");
+      await borrarFotoSubida(p.img);
+      delete pendientes[codigo];
+      await cargarCatalogo();
+      actualizarBarra();
+      rerender();
+      toast(`Se eliminó "${p.nombre}".`);
+    } catch (err) {
+      b.disabled = false;
+      toast(mensajeError(err), "error");
+    }
+  });
+
+  /* ---------- Editar la oferta del día ---------- */
+  const ofertaDlg = $("#oferta-dlg");
+  let ofertaFoto = null;
+  $("#offer-edit").addEventListener("click", () => {
+    const o = OFERTA;
+    $("#of-nombre").value = o.nombre || "";
+    $("#of-desc").value = o.descripcion || "";
+    $("#of-incluye").value = (o.incluye || []).join("\n");
+    $("#of-antes").value = o.precio_separado ?? "";
+    $("#of-precio").value = o.precio ?? "";
+    $("#of-foto").value = "";
+    ofertaFoto = null;
+    $("#of-preview").innerHTML = o.img ? `<img src="${esc(o.img)}" alt="">` : "";
+    $("#of-error").textContent = "";
+    ofertaDlg.showModal();
+  });
+  $("#of-cancel").addEventListener("click", () => ofertaDlg.close());
+  $("#of-foto").addEventListener("change", () => {
+    ofertaFoto = $("#of-foto").files[0] || null;
+    if (ofertaFoto) $("#of-preview").innerHTML = `<img src="${URL.createObjectURL(ofertaFoto)}" alt="">`;
+  });
+  $("#oferta-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = $("#of-submit");
+    btn.disabled = true;
+    btn.textContent = "Guardando…";
+    $("#of-error").textContent = "";
+    try {
+      const t = await token();
+      if (!t) throw new Error("Tu sesión venció. Volvé a ingresar.");
+      const numero = v => v.trim() === "" ? null : Math.max(0, Math.round(Number(v)));
+      const fila = {
+        nombre: $("#of-nombre").value.trim(),
+        descripcion: $("#of-desc").value.trim(),
+        incluye: $("#of-incluye").value.split("\n").map(x => x.trim()).filter(Boolean),
+        precio_separado: numero($("#of-antes").value),
+        precio: numero($("#of-precio").value)
+      };
+      const fotoAnterior = OFERTA.img;
+      if (ofertaFoto) { btn.textContent = "Subiendo foto…"; fila.img = await subirFoto(ofertaFoto, "oferta", "oferta"); }
+      const res = await sb("/rest/v1/oferta?id=eq.1", { method: "PATCH", body: fila, token: t, prefer: "return=representation" });
+      if (!Array.isArray(res) || !res.length) throw new Error("No se pudo guardar (sin permiso).");
+      if (fila.img && fotoAnterior !== fila.img) await borrarFotoSubida(fotoAnterior);
+      OFERTA = res[0];
+      renderOferta();
+      ofertaDlg.close();
+      toast("✓ Se guardó la oferta del día. Ya la ven los clientes.");
+    } catch (err) {
+      $("#of-error").textContent = /check constraint/i.test(err.message) ? "El nombre y la descripción no pueden quedar vacíos." : mensajeError(err);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Guardar oferta";
+    }
+  });
+
   /* ---------- Nuevo producto ---------- */
   const nuevoDlg = $("#nuevo-dlg");
   const NUEVA_CAT = "__nueva__";
@@ -782,6 +898,8 @@
   async function refrescar() {
     if (modoAdmin || document.hidden) return;
     if (await cargarCatalogo()) rerender();
+    await cargarOferta();
+    renderOferta();
   }
   document.addEventListener("visibilitychange", refrescar);
   setInterval(refrescar, 60e3);

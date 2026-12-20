@@ -84,19 +84,69 @@ drop policy if exists "Cada admin ve su propio registro" on public.admins;
 create policy "Cada admin ve su propio registro" on public.admins
   for select to authenticated using (user_id = (select auth.uid()));
 
--- 5) Permisos por columna. Nadie puede BORRAR productos desde la web
---    (para sacarlos de la tienda se marcan como "no visibles").
+drop policy if exists "Solo administradores eliminan" on public.productos;
+create policy "Solo administradores eliminan" on public.productos
+  for delete to authenticated using (public.es_admin());
+
+-- Códigos eliminados desde el panel: así este archivo no los vuelve a crear
+create table if not exists public.eliminados (
+  codigo        text primary key,
+  eliminado_at  timestamptz not null default now()
+);
+alter table public.eliminados enable row level security;
+revoke all on public.eliminados from anon, authenticated;
+
+create or replace function public.registrar_eliminado() returns trigger
+language plpgsql security definer set search_path = public as $
+begin
+  insert into public.eliminados (codigo) values (old.codigo) on conflict do nothing;
+  return old;
+end $;
+drop trigger if exists productos_eliminado on public.productos;
+create trigger productos_eliminado after delete on public.productos
+  for each row execute function public.registrar_eliminado();
+
+-- 5) Permisos por columna. Solo un administrador crea, edita o elimina.
 revoke all on public.productos from anon, authenticated;
 grant select on public.productos to anon, authenticated;
 grant insert (codigo, linea, categoria, material, nombre, precio, stock, descripcion, img, orden, activo)
   on public.productos to authenticated;
 grant update (linea, categoria, material, nombre, precio, stock, descripcion, img, orden, activo)
   on public.productos to authenticated;
+grant delete on public.productos to authenticated;
 
 revoke all on public.admins from anon, authenticated;
 grant select on public.admins to authenticated;
 
--- 6) Espacio de fotos: cualquiera puede verlas; solo un administrador sube o cambia
+-- 6) Oferta del día (una sola fila, la edita la vendedora desde el panel)
+create table if not exists public.oferta (
+  id               integer primary key default 1 check (id = 1),
+  nombre           text    not null check (char_length(btrim(nombre)) between 1 and 120),
+  descripcion      text    not null check (char_length(btrim(descripcion)) between 1 and 400),
+  incluye          text[]  not null default '{}',
+  precio_separado  integer check (precio_separado between 0 and 100000000),
+  precio           integer check (precio between 0 and 100000000),
+  img              text,
+  updated_at       timestamptz not null default now()
+);
+alter table public.oferta enable row level security;
+drop trigger if exists oferta_updated_at on public.oferta;
+create trigger oferta_updated_at before update on public.oferta
+  for each row execute function public.set_updated_at();
+drop policy if exists "Todos ven la oferta" on public.oferta;
+create policy "Todos ven la oferta" on public.oferta for select to anon, authenticated using (true);
+drop policy if exists "Solo administradores editan la oferta" on public.oferta;
+create policy "Solo administradores editan la oferta" on public.oferta
+  for update to authenticated using (public.es_admin()) with check (public.es_admin());
+revoke all on public.oferta from anon, authenticated;
+grant select on public.oferta to anon, authenticated;
+grant update (nombre, descripcion, incluye, precio_separado, precio, img) on public.oferta to authenticated;
+insert into public.oferta (id, nombre, descripcion, incluye, precio_separado, precio, img)
+values (1, 'Combo Regalo Resuelto', 'El regalo que siempre queda bien, armado, envuelto y con tu dedicatoria. Vos solo lo entregás y te llevás el "¡me encantó!".', array['Cadenita a elección (con o sin dije)', 'Par de aros a elección, para combinar', 'Packaging de regalo listo para entregar', 'Tarjeta con tu dedicatoria escrita a mano']::text[],
+        25900, 19900, 'https://plain-enam-prod-public.komododecks.com/202611/30/eplgsNHceI83wYeLqBSf/image.jpg')
+on conflict (id) do nothing;
+
+-- 7) Espacio de fotos: cualquiera puede verlas; solo un administrador sube o cambia
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('productos', 'productos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit,
@@ -112,9 +162,13 @@ drop policy if exists "Admins borran fotos" on storage.objects;
 create policy "Admins borran fotos" on storage.objects
   for delete to authenticated using (bucket_id = 'productos' and public.es_admin());
 
--- 7) Productos del catálogo (486).
+-- 8) Productos del catálogo (486).
 --    Los que ya existen solo completan los datos que estén vacíos.
-insert into public.productos (codigo, linea, categoria, material, nombre, precio, stock, descripcion, img, orden) values
+--    Los que la vendedora eliminó desde el panel NO se vuelven a crear.
+insert into public.productos (codigo, linea, categoria, material, nombre, precio, stock, descripcion, img, orden)
+select v.codigo, v.linea, v.categoria, v.material, v.nombre, v.precio::integer, v.stock::integer,
+       v.descripcion, v.img, v.orden::integer
+from (values
   ('SP-M-ABAN-A01', 'mujer', 'Abanicos', null, 'Abanico · A01', 13900, null, 'Abanico. Consultá por WhatsApp colores, medidas y disponibilidad.', 'fotos/mujer/abanicos/sp-m-aban-a01.jpg', 10),
   ('SP-M-ABAN-A02', 'mujer', 'Abanicos', null, 'Abanico · A02', 13900, null, 'Abanico. Consultá por WhatsApp colores, medidas y disponibilidad.', 'fotos/mujer/abanicos/sp-m-aban-a02.jpg', 20),
   ('SP-M-ABAN-A03', 'mujer', 'Abanicos', null, 'Abanico · A03', 13900, null, 'Abanico. Consultá por WhatsApp colores, medidas y disponibilidad.', 'fotos/mujer/abanicos/sp-m-aban-a03.jpg', 30),
@@ -601,6 +655,8 @@ insert into public.productos (codigo, linea, categoria, material, nombre, precio
   ('SP-U-PULS-02', 'unisex', 'Pulseras personalizadas', null, 'Pulsera personalizada 02', null, null, 'Pulsera personalizada. Consultá por WhatsApp colores, medidas y disponibilidad.', 'fotos/unisex/pulseras-personalizadas/sp-u-puls-02.jpg', 4840),
   ('SP-U-PULS-03', 'unisex', 'Pulseras personalizadas', null, 'Pulsera personalizada 03', null, null, 'Pulsera personalizada. Consultá por WhatsApp colores, medidas y disponibilidad.', 'fotos/unisex/pulseras-personalizadas/sp-u-puls-03.jpg', 4850),
   ('SP-U-PULS-04', 'unisex', 'Pulseras personalizadas', null, 'Pulsera bebé con detalle en oro', null, null, 'Pulsera personalizada. Consultá por WhatsApp colores, medidas y disponibilidad.', 'fotos/unisex/pulseras-personalizadas/sp-u-puls-04.jpg', 4860)
+) as v (codigo, linea, categoria, material, nombre, precio, stock, descripcion, img, orden)
+where not exists (select 1 from public.eliminados e where e.codigo = v.codigo)
 on conflict (codigo) do update set
   linea     = coalesce(public.productos.linea,     excluded.linea),
   categoria = coalesce(public.productos.categoria, excluded.categoria),
@@ -610,7 +666,7 @@ on conflict (codigo) do update set
   orden     = coalesce(public.productos.orden,     excluded.orden);
 
 -- =========================================================
--- 8) Para sumar una administradora: crear el usuario en
+-- 9) Para sumar una administradora: crear el usuario en
 --    Authentication → Users → Add user, y después ejecutar
 --    (cambiando el email por el de ella):
 --
