@@ -14,3 +14,6 @@ herramientas/node_modules/
 
 # Carpeta que arma Netlify al publicar
 dist/
+
+# Copias de seguridad de Supabase (quedan solo en tu PC)
+copias-de-seguridad/

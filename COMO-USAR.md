@@ -110,6 +110,25 @@ La sesión queda abierta en ese navegador hasta que toques **Salir**.
 
 ---
 
+## Copia de seguridad (recomendado: una vez por semana)
+
+Desde la carpeta del proyecto:
+
+```
+node herramientas/copia-de-seguridad.js
+```
+
+Te pide el email y la contraseña de administrador (para incluir los productos ocultos; no se guardan).
+Crea `copias-de-seguridad/AAAA-MM-DD_HH-MM/` con:
+
+- `productos.csv` — todos los productos, para abrir con Excel.
+- `productos.json` y `oferta.json` — los datos completos, para poder restaurarlos.
+- `fotos/` — las fotos subidas desde el panel.
+
+Esa carpeta queda solo en tu PC (no se sube a GitHub). Conviene copiarla también a Drive o a un pendrive.
+
+---
+
 ## Preguntas frecuentes
 
 **¿Cómo veo o corrijo los datos directamente?**
