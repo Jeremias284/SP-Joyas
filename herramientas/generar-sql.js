@@ -168,6 +168,46 @@ values (1, ${q(ctx.o.nombre)}, ${q(ctx.o.descripcion)}, array[${ctx.o.incluye.ma
         ${num(ctx.o.precioSeparado)}, ${num(ctx.o.precioCombo)}, ${q(ctx.o.img)})
 on conflict (id) do nothing;
 
+-- 6b) Ofertas del día: pueden ser varias. La primera vez se copia la oferta anterior.
+do $$ begin
+  if to_regclass('public.ofertas') is null then
+    create table public.ofertas (
+      id               bigint generated always as identity primary key,
+      nombre           text    not null check (char_length(btrim(nombre)) between 1 and 120),
+      descripcion      text    not null check (char_length(btrim(descripcion)) between 1 and 400),
+      incluye          text[]  not null default '{}',
+      precio_separado  integer check (precio_separado between 0 and 100000000),
+      precio           integer check (precio between 0 and 100000000),
+      img              text,
+      orden            integer not null default 0,
+      created_at       timestamptz not null default now(),
+      updated_at       timestamptz not null default now()
+    );
+    insert into public.ofertas (nombre, descripcion, incluye, precio_separado, precio, img, orden)
+    select nombre, descripcion, incluye, precio_separado, precio, img, 10 from public.oferta where id = 1;
+  end if;
+end $$;
+alter table public.ofertas enable row level security;
+drop trigger if exists ofertas_updated_at on public.ofertas;
+create trigger ofertas_updated_at before update on public.ofertas
+  for each row execute function public.set_updated_at();
+drop policy if exists "Todos ven las ofertas" on public.ofertas;
+create policy "Todos ven las ofertas" on public.ofertas for select to anon, authenticated using (true);
+drop policy if exists "Admins crean ofertas" on public.ofertas;
+create policy "Admins crean ofertas" on public.ofertas
+  for insert to authenticated with check (public.es_admin());
+drop policy if exists "Admins editan ofertas" on public.ofertas;
+create policy "Admins editan ofertas" on public.ofertas
+  for update to authenticated using (public.es_admin()) with check (public.es_admin());
+drop policy if exists "Admins borran ofertas" on public.ofertas;
+create policy "Admins borran ofertas" on public.ofertas
+  for delete to authenticated using (public.es_admin());
+revoke all on public.ofertas from anon, authenticated;
+grant select on public.ofertas to anon, authenticated;
+grant insert (nombre, descripcion, incluye, precio_separado, precio, img, orden) on public.ofertas to authenticated;
+grant update (nombre, descripcion, incluye, precio_separado, precio, img, orden) on public.ofertas to authenticated;
+grant delete on public.ofertas to authenticated;
+
 -- 7) Espacio de fotos: cualquiera puede verlas; solo un administrador sube o cambia
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('productos', 'productos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])

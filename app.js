@@ -38,6 +38,14 @@
   const LINEAS = CATALOGO.map(l => ({ id: l.id, nombre: l.nombre, bajada: l.bajada }));
   const LETRA = { mujer: "M", hombre: "H", unisex: "U" };
 
+  // Ofertas del día: se declaran acá porque el menú las usa. Respaldo: la de productos.js
+  const ofertaDeConfig = CONFIG.oferta ? [{
+    id: null, nombre: CONFIG.oferta.nombre, descripcion: CONFIG.oferta.descripcion || "", incluye: CONFIG.oferta.incluye || [],
+    precio_separado: CONFIG.oferta.precioSeparado ?? null, precio: CONFIG.oferta.precioCombo ?? null, img: CONFIG.oferta.img || null
+  }] : [];
+  let OFERTAS = ofertaDeConfig;
+  let ofertasEnBase = false;
+
   // Arma Línea → Categoría → Productos a partir de las filas de la base
   function construirCatalogo(filas) {
     const lineas = LINEAS.map(l => ({ ...l, subcategorias: [] }));
@@ -142,7 +150,7 @@
         </div>
       </div>
     </li>`).join("") + `
-    <li class="nav__item"><a class="nav__link nav__link--offer" href="#oferta">✦ Oferta del día</a></li>
+    <li class="nav__item" id="nav-oferta"${OFERTAS.length || modoAdmin ? "" : " hidden"}><a class="nav__link nav__link--offer" href="#oferta">${OFERTAS.length > 1 ? "✦ Ofertas del día" : "✦ Oferta del día"}</a></li>
     <li class="nav__item nav__item--cta"><a class="btn btn--wa btn--sm" target="_blank" rel="noopener" href="${waLink("¡Hola *SP Joyas*! ✨ Estoy mirando la web y me gustaría que me asesoren.")}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</a></li>`;
     if (abierto) menu.querySelector(`[aria-controls="${abierto}"]`)?.click();
   }
@@ -335,38 +343,31 @@
   });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !vit.hidden && !$("#admin-login").open && !$("#nuevo-dlg").open) closeVitrina(); });
 
-  /* ---------- Oferta ---------- */
-  // Se lee de Supabase (tabla "oferta"); si no está, se usa CONFIG.oferta de productos.js
-  let OFERTA = {
-    nombre: CONFIG.oferta.nombre, descripcion: CONFIG.oferta.descripcion || "", incluye: CONFIG.oferta.incluye || [],
-    precio_separado: CONFIG.oferta.precioSeparado ?? null, precio: CONFIG.oferta.precioCombo ?? null, img: CONFIG.oferta.img || null
-  };
-  let ofertaEnBase = false;
-  async function cargarOferta() {
+  /* ---------- Ofertas del día ---------- */
+  // Se leen de Supabase (tabla "ofertas", pueden ser varias). Si todavía no existe,
+  // se usa la tabla vieja "oferta" (una sola) y, si tampoco, la de productos.js.
+  const OFERTA_CAMPOS = "id,nombre,descripcion,incluye,precio_separado,precio,img,orden";
+  async function cargarOfertas() {
     if (!sbActivo) return;
     try {
-      const filas = await sb("/rest/v1/oferta?select=nombre,descripcion,incluye,precio_separado,precio,img&id=eq.1");
-      if (filas && filas[0]) { OFERTA = filas[0]; ofertaEnBase = true; }
-    } catch { /* tabla todavía no creada: queda la de productos.js */ }
+      const filas = await sb(`/rest/v1/ofertas?select=${OFERTA_CAMPOS}&order=orden.asc,id.asc`);
+      if (Array.isArray(filas)) { OFERTAS = filas; ofertasEnBase = true; return; }
+    } catch { /* tabla nueva todavía no creada */ }
+    ofertasEnBase = false;
+    try {
+      const vieja = await sb("/rest/v1/oferta?select=nombre,descripcion,incluye,precio_separado,precio,img&id=eq.1");
+      if (vieja && vieja[0]) OFERTAS = [{ id: null, ...vieja[0] }];
+    } catch { /* queda la de productos.js */ }
   }
-  function renderOferta() {
-    const o = OFERTA;
+
+  const track = $("#offers-track");
+  function tarjetaOferta(o) {
     const conPrecio = typeof o.precio === "number";
     const conAntes = typeof o.precio_separado === "number" && conPrecio && o.precio_separado > o.precio;
-    $("#offer-name").textContent = o.nombre;
-    $("#offer-lead").textContent = o.descripcion;
-    $("#offer-img").innerHTML = o.img ? imgTag(o.img, o.nombre) : "";
-    $("#offer-img").hidden = !o.img;
-    $("#offer-list").innerHTML = (o.incluye || []).map(i => `<li>${esc(i)}</li>`).join("");
-    $("#offer-list").hidden = !(o.incluye || []).length;
-    $("#offer-was").textContent = conAntes ? money(o.precio_separado) : "";
-    $("#offer-was").parentElement.hidden = !conAntes;
-    $("#offer-now").textContent = conPrecio ? money(o.precio) : "Consultá el precio";
-    $("#offer-save").textContent = conAntes ? `Ahorrás ${money(o.precio_separado - o.precio)}` : "";
-    $("#offer-save").hidden = !conAntes;
+    const combo = (o.incluye || []).length > 0;
     const msg = [
       "¡Hola *SP Joyas*! ✨",
-      "Quiero la *oferta del día:*",
+      "Quiero esta *oferta del día:*",
       "",
       `✦ *Oferta:* ${o.nombre}`,
       `✦ *Precio:* ${conPrecio ? money(o.precio) : "a consultar"}`,
@@ -374,10 +375,56 @@
       "",
       "▸ ¿Qué opciones tienen disponibles hoy?"
     ].join("\n");
-    document.querySelectorAll(".js-offer").forEach(a => { a.dataset.msg = msg; a.href = waLink(msg); });
+    return `
+      <article class="offer__card" data-oferta="${o.id ?? ""}">
+        <div class="offer__stamp" aria-hidden="true"><span>OFERTA</span></div>
+        ${modoAdmin && ofertasEnBase ? `<button type="button" class="offer__edit" data-editar-oferta="${o.id}">✎ Editar</button>` : ""}
+        ${o.img ? `<div class="offer__img">${imgTag(o.img, o.nombre)}</div>` : ""}
+        <h3 class="offer__name">${esc(o.nombre)}</h3>
+        <p class="offer__lead">${esc(o.descripcion)}</p>
+        ${combo ? `<ul class="offer__list">${o.incluye.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
+        <div class="offer__price">
+          ${conAntes ? `<p class="offer__was">${combo ? "Comprado por separado" : "Antes"} <s>${money(o.precio_separado)}</s></p>` : ""}
+          <p class="offer__now">${conPrecio ? money(o.precio) : `<span class="offer__ask">Consultá el precio</span>`}</p>
+          ${conAntes ? `<p class="offer__save">Ahorrás ${money(o.precio_separado - o.precio)}</p>` : ""}
+        </div>
+        <a class="btn btn--offer btn--wa" href="${waLink(msg)}" target="_blank" rel="noopener">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
+          ${combo ? "Quiero mi combo por WhatsApp" : "La quiero por WhatsApp"}
+        </a>
+      </article>`;
   }
-  await cargarOferta();
-  renderOferta();
+  function renderOfertas() {
+    const n = OFERTAS.length, plural = n > 1;
+    const admin = modoAdmin && ofertasEnBase;
+    $("#oferta").hidden = !n && !admin;
+    $("#offer-title").textContent = plural ? `${n} ofertas del día` : "La oferta del día";
+    $("#offer-new").hidden = !admin;
+    $("#offer-empty").hidden = !(admin && !n);
+    track.innerHTML = OFERTAS.map(tarjetaOferta).join("");
+    track.classList.toggle("is-single", n === 1);
+    track.scrollLeft = 0;
+    // Textos y accesos que dicen "oferta" u "ofertas"
+    document.querySelectorAll(".js-ir-oferta").forEach(a => { a.textContent = plural ? a.dataset.plur : a.dataset.sing; a.hidden = !n; });
+    const nav = $("#nav-oferta");
+    if (nav) { nav.hidden = !n && !modoAdmin; nav.firstElementChild.textContent = plural ? "✦ Ofertas del día" : "✦ Oferta del día"; }
+    actualizarFlechas();
+  }
+  // Flechas (compu) y aviso de deslizar (celular): solo si las tarjetas no entran a lo ancho
+  function actualizarFlechas() {
+    const desborda = track.scrollWidth > track.clientWidth + 4;
+    $("#offer-hint").hidden = !desborda;
+    $("#offers-prev").hidden = !desborda || track.scrollLeft < 8;
+    $("#offers-next").hidden = !desborda || track.scrollLeft + track.clientWidth > track.scrollWidth - 8;
+  }
+  const pasoTarjeta = () => (track.querySelector(".offer__card")?.offsetWidth || 320) + 24;
+  $("#offers-prev").addEventListener("click", () => track.scrollBy({ left: -pasoTarjeta(), behavior: "smooth" }));
+  $("#offers-next").addEventListener("click", () => track.scrollBy({ left: pasoTarjeta(), behavior: "smooth" }));
+  track.addEventListener("scroll", actualizarFlechas, { passive: true });
+  window.addEventListener("resize", actualizarFlechas);
+
+  await cargarOfertas();
+  renderOfertas();
 
   /* ---------- Links genéricos de WhatsApp ---------- */
   document.querySelectorAll(".js-wa").forEach(a => {
@@ -406,7 +453,7 @@
   const io = new IntersectionObserver(entries => entries.forEach(en => {
     if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
   }), { threshold: 0.12 });
-  document.querySelectorAll(".offer__card").forEach(el => { el.classList.add("reveal"); io.observe(el); });
+  document.querySelectorAll(".offer__head, .offers").forEach(el => { el.classList.add("reveal"); io.observe(el); });
 
   /* =========================================================
      MODO ADMINISTRADOR
@@ -451,7 +498,7 @@
     document.body.classList.toggle("is-admin", on);
     bar.hidden = !on;
     $("#admin-new").hidden = !(on && catalogoEnBase);
-    $("#offer-edit").hidden = !(on && ofertaEnBase);
+    renderOfertas();
     actualizarBarra();
     rerender();
     // El administrador ve también los productos ocultos
@@ -712,23 +759,53 @@
     }
   });
 
-  /* ---------- Editar la oferta del día ---------- */
+  /* ---------- Ofertas del día: crear, editar y eliminar ---------- */
   const ofertaDlg = $("#oferta-dlg");
   let ofertaFoto = null;
-  $("#offer-edit").addEventListener("click", () => {
-    const o = OFERTA;
-    $("#of-nombre").value = o.nombre || "";
-    $("#of-desc").value = o.descripcion || "";
-    $("#of-incluye").value = (o.incluye || []).join("\n");
-    $("#of-antes").value = o.precio_separado ?? "";
-    $("#of-precio").value = o.precio ?? "";
+  let ofertaEditando = null; // null = oferta nueva
+  function abrirOferta(o) {
+    ofertaEditando = o;
+    $("#of-title").textContent = o ? "Editar oferta" : "Nueva oferta";
+    $("#of-nombre").value = o?.nombre || "";
+    $("#of-desc").value = o?.descripcion || "";
+    $("#of-incluye").value = (o?.incluye || []).join("\n");
+    $("#of-antes").value = o?.precio_separado ?? "";
+    $("#of-precio").value = o?.precio ?? "";
     $("#of-foto").value = "";
     ofertaFoto = null;
-    $("#of-preview").innerHTML = o.img ? `<img src="${esc(o.img)}" alt="">` : "";
+    $("#of-preview").innerHTML = o?.img ? `<img src="${esc(o.img)}" alt="">` : "";
     $("#of-error").textContent = "";
+    $("#of-delete").hidden = !o;
+    $("#of-submit").textContent = o ? "Guardar oferta" : "Crear oferta";
     ofertaDlg.showModal();
+  }
+  $("#offer-new").addEventListener("click", () => abrirOferta(null));
+  track.addEventListener("click", e => {
+    const b = modoAdmin && e.target.closest("[data-editar-oferta]");
+    if (b) abrirOferta(OFERTAS.find(o => String(o.id) === b.dataset.editarOferta));
   });
   $("#of-cancel").addEventListener("click", () => ofertaDlg.close());
+  $("#of-delete").addEventListener("click", async () => {
+    const o = ofertaEditando;
+    if (!o || !confirm(`¿Eliminar la oferta "${o.nombre}"?\n\nLos clientes dejan de verla al instante. No se puede deshacer.`)) return;
+    const b = $("#of-delete");
+    b.disabled = true;
+    try {
+      const t = await token();
+      if (!t) throw new Error("Tu sesión venció. Volvé a ingresar.");
+      const res = await sb(`/rest/v1/ofertas?id=eq.${encodeURIComponent(o.id)}`, { method: "DELETE", token: t, prefer: "return=representation" });
+      if (!Array.isArray(res) || !res.length) throw new Error("No se pudo eliminar (sin permiso o ya no existe).");
+      await borrarFotoSubida(o.img);
+      OFERTAS = OFERTAS.filter(x => x !== o);
+      renderOfertas();
+      ofertaDlg.close();
+      toast(`Se eliminó la oferta "${o.nombre}".`);
+    } catch (err) {
+      $("#of-error").textContent = mensajeError(err);
+    } finally {
+      b.disabled = false;
+    }
+  });
   $("#of-foto").addEventListener("change", () => {
     ofertaFoto = $("#of-foto").files[0] || null;
     if (ofertaFoto) $("#of-preview").innerHTML = `<img src="${URL.createObjectURL(ofertaFoto)}" alt="">`;
@@ -750,20 +827,28 @@
         precio_separado: numero($("#of-antes").value),
         precio: numero($("#of-precio").value)
       };
-      const fotoAnterior = OFERTA.img;
-      if (ofertaFoto) { btn.textContent = "Subiendo foto…"; fila.img = await subirFoto(ofertaFoto, "oferta", "oferta"); }
-      const res = await sb("/rest/v1/oferta?id=eq.1", { method: "PATCH", body: fila, token: t, prefer: "return=representation" });
+      const o = ofertaEditando;
+      const fotoAnterior = o?.img;
+      if (ofertaFoto) { btn.textContent = "Subiendo foto…"; fila.img = await subirFoto(ofertaFoto, "ofertas", "oferta"); }
+      let res;
+      if (o) {
+        res = await sb(`/rest/v1/ofertas?id=eq.${encodeURIComponent(o.id)}`, { method: "PATCH", body: fila, token: t, prefer: "return=representation" });
+      } else {
+        fila.orden = Math.max(0, ...OFERTAS.map(x => x.orden || 0)) + 10; // va al final
+        res = await sb("/rest/v1/ofertas", { method: "POST", body: fila, token: t, prefer: "return=representation" });
+      }
       if (!Array.isArray(res) || !res.length) throw new Error("No se pudo guardar (sin permiso).");
-      if (fila.img && fotoAnterior !== fila.img) await borrarFotoSubida(fotoAnterior);
-      OFERTA = res[0];
-      renderOferta();
+      if (o && fila.img && fotoAnterior !== fila.img) await borrarFotoSubida(fotoAnterior);
+      OFERTAS = o ? OFERTAS.map(x => x === o ? res[0] : x) : [...OFERTAS, res[0]];
+      renderOfertas();
       ofertaDlg.close();
-      toast("✓ Se guardó la oferta del día. Ya la ven los clientes.");
+      if (!o) track.scrollTo({ left: track.scrollWidth, behavior: "smooth" });
+      toast(o ? "✓ Se guardó la oferta. Ya la ven los clientes." : "✓ Oferta creada. Ya la ven los clientes.");
     } catch (err) {
       $("#of-error").textContent = /check constraint/i.test(err.message) ? "El nombre y la descripción no pueden quedar vacíos." : mensajeError(err);
     } finally {
       btn.disabled = false;
-      btn.textContent = "Guardar oferta";
+      btn.textContent = ofertaEditando ? "Guardar oferta" : "Crear oferta";
     }
   });
 
@@ -898,8 +983,9 @@
   async function refrescar() {
     if (modoAdmin || document.hidden) return;
     if (await cargarCatalogo()) rerender();
-    await cargarOferta();
-    renderOferta();
+    const antes = JSON.stringify(OFERTAS);
+    await cargarOfertas();
+    if (JSON.stringify(OFERTAS) !== antes) renderOfertas(); // no mueve el carrusel si nada cambió
   }
   document.addEventListener("visibilitychange", refrescar);
   setInterval(refrescar, 60e3);

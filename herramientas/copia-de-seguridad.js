@@ -3,7 +3,7 @@
    ---------------------------------------------------------
    Descarga de Supabase a una carpeta de tu PC:
      - todos los productos (también los ocultos), en JSON y en CSV para Excel
-     - la oferta del día
+     - las ofertas del día
      - las fotos subidas desde el panel
 
    Uso (desde la carpeta del proyecto):
@@ -89,17 +89,24 @@ const csv = v => {
   const ocultos = productos.filter(p => p.activo === false).length;
   console.log(`  ✔ ${productos.length} productos${ocultos ? ` (${ocultos} ocultos)` : ""}.`);
 
-  /* 4. Oferta del día */
-  let oferta = null;
+  /* 4. Ofertas del día (tabla nueva con varias; si todavía no existe, la vieja de una sola) */
+  let ofertas = [];
   try {
-    oferta = (await sb("/rest/v1/oferta?select=*", { token }))[0] || null;
-    fs.writeFileSync(path.join(destino, "oferta.json"), JSON.stringify(oferta, null, 2));
-    console.log(`  ✔ Oferta del día: ${oferta ? oferta.nombre : "(vacía)"}.`);
-  } catch { console.log("  - Oferta del día: todavía no está en la base."); }
+    ofertas = await sb("/rest/v1/ofertas?select=*&order=orden.asc,id.asc", { token });
+    fs.writeFileSync(path.join(destino, "ofertas.json"), JSON.stringify(ofertas, null, 2));
+    console.log(`  ✔ ${ofertas.length} oferta${ofertas.length === 1 ? "" : "s"} del día.`);
+  } catch {
+    try {
+      const vieja = (await sb("/rest/v1/oferta?select=*", { token }))[0] || null;
+      ofertas = vieja ? [vieja] : [];
+      fs.writeFileSync(path.join(destino, "ofertas.json"), JSON.stringify(ofertas, null, 2));
+      console.log(`  ✔ Oferta del día: ${vieja ? vieja.nombre : "(vacía)"}.`);
+    } catch { console.log("  - Ofertas del día: todavía no están en la base."); }
+  }
 
   /* 5. Fotos subidas desde el panel (las del catálogo original ya están en el proyecto, en fotos/) */
   const prefijo = `${URL_SB}/storage/v1/object/public/productos/`;
-  const urls = [...new Set([...productos.map(p => p.img), oferta && oferta.img].filter(u => u && u.startsWith(prefijo)))];
+  const urls = [...new Set([...productos.map(p => p.img), ...ofertas.map(o => o.img)].filter(u => u && u.startsWith(prefijo)))];
   let ok = 0;
   const fallas = [];
   for (const u of urls) {
@@ -121,7 +128,7 @@ const csv = v => {
 
 productos.json   Todos los productos tal como están en Supabase.
 productos.csv    Lo mismo, para abrir con Excel.
-oferta.json      La oferta del día.
+ofertas.json     Las ofertas del día.
 fotos/           Fotos subidas desde el panel (misma carpeta que en Supabase).
 
 Las fotos del catálogo original no se copian acá: están en la carpeta fotos/ del proyecto (y en GitHub).

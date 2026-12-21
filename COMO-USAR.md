@@ -100,9 +100,14 @@ Elegí la línea y la categoría (o **+ Nueva categoría…** para crear una), c
 descripción, material (opcional) y foto, y tocá **Crear producto**. El código (SP-M-AROS-01…) se arma solo
 y el producto aparece al instante en la tienda.
 
-**Cambiar la oferta del día:** con la sesión iniciada, bajá hasta la oferta y tocá **✎ Editar oferta**.
-Podés cambiar el nombre, la descripción, qué incluye (uno por renglón), el precio por separado (tachado),
-el precio de la oferta y la foto. Tocá **Guardar oferta** y los clientes la ven al instante.
+**Ofertas del día (pueden ser varias):** con la sesión iniciada, bajá hasta la sección de ofertas.
+- **+ Nueva oferta** — crea otra tarjeta: nombre, descripción, qué incluye (opcional, para combos;
+  uno por renglón), precio antes (tachado), precio de la oferta y foto. Tocá **Crear oferta**.
+- **✎ Editar** (en cada tarjeta) — cambiás cualquier dato y tocás **Guardar oferta**.
+- **🗑 Eliminar oferta** (dentro de Editar) — la saca de la página al instante.
+
+Los clientes ven las tarjetas una al lado de la otra: en el celular las deslizan con el dedo y en la compu
+con las flechas. Si no queda ninguna oferta, la sección se oculta sola.
 
 > Fotos de iPhone (HEIC): desde el mismo iPhone se suben bien. Desde una PC con Windows, pasalas antes a JPG.
 
@@ -122,7 +127,7 @@ Te pide el email y la contraseña de administrador (para incluir los productos o
 Crea `copias-de-seguridad/AAAA-MM-DD_HH-MM/` con:
 
 - `productos.csv` — todos los productos, para abrir con Excel.
-- `productos.json` y `oferta.json` — los datos completos, para poder restaurarlos.
+- `productos.json` y `ofertas.json` — los datos completos, para poder restaurarlos.
 - `fotos/` — las fotos subidas desde el panel.
 
 Esa carpeta queda solo en tu PC (no se sube a GitHub). Conviene copiarla también a Drive o a un pendrive.
