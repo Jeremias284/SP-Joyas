@@ -468,8 +468,10 @@ html { scroll-padding-top: 84px; }
 /* =========================================================
    MODO ADMINISTRADOR
    ========================================================= */
-.footer__admin { margin-left: auto; padding: 0; border: 0; background: none; color: #6E727B; font-size: .8rem; text-decoration: underline; text-underline-offset: 3px; }
-.footer__admin:hover { color: #fff; }
+/* (El acceso ya no está en el footer: se abre con la dirección secreta, ver app.js) */
+
+/* Cartel "Powered by Netlify" que agrega Netlify en el plan gratuito: no se muestra */
+#nl-badge-frame { display: none !important; }
 
 /* Ingreso */
 .admin-login { width: min(420px, calc(100% - 32px)); padding: 0; border: 0; border-radius: 24px; box-shadow: var(--shadow-lg); background: var(--porcelana); color: var(--tinta); }
@@ -539,7 +541,6 @@ body.is-admin .product--out .product__media img { opacity: .7; }
   .admin-bar { padding: 12px; bottom: 10px; }
   .admin-bar__actions { width: 100%; }
   .admin-bar__btn { flex: 1; padding: 11px 8px; font-size: .8rem; }
-  .footer__admin { margin-left: 0; }
 }
 @media (max-width: 640px) {
   .admin-bar { gap: 8px; padding: 10px 10px 10px 14px; border-radius: 16px; }

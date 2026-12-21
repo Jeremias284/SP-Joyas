@@ -13,7 +13,7 @@ Para practicar o mostrar el panel antes de crear la cuenta de Supabase:
 node prueba/servidor-prueba.js
 ```
 
-- Abrí **http://localhost:5173** → footer → **Acceso administrador**.
+- Abrí **http://localhost:5173/#gestion-spj** (acceso de administrador).
 - El email y la contraseña de prueba están en `prueba/credenciales-prueba.txt`.
 - Los cambios quedan en memoria: al cerrar el programa (Ctrl + C) se pierden.
 - La carpeta `prueba` es solo para tu PC: **no la subas a Netlify**.
@@ -80,7 +80,9 @@ supabase: {
 
 ## PARTE C · Uso diario (para la vendedora)
 
-1. Al final de la página (footer), tocá **"Acceso administrador"** e ingresá **email y contraseña**.
+1. Entrá a la dirección secreta **https://spjoyas.com.ar/#gestion-spj** (guardala en favoritos; los clientes
+   no ven ningún botón de acceso) e ingresá **email y contraseña**. La sesión queda guardada en ese navegador:
+   las próximas veces entrás directo con spjoyas.com.ar.
 2. Aparece abajo la barra **✎ Modo administrador**. Tocá **Catálogo** o abrí cualquier categoría.
 3. En cada producto podés cambiar:
    - **Nombre**.

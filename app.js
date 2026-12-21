@@ -552,15 +552,20 @@
     return m || "Ocurrió un error.";
   };
 
-  // Entrar
-  $("#admin-open").addEventListener("click", () => {
+  // Entrar: no hay botón a la vista de los clientes. El ingreso se abre solo
+  // con la dirección secreta  spjoyas.com.ar/#gestion-spj  (guardala en favoritos).
+  const ACCESO_SECRETO = "#gestion-spj";
+  function abrirLogin() {
+    if (location.hash !== ACCESO_SECRETO) return;
+    history.replaceState(null, "", location.pathname + location.search); // borra la palabra de la barra
     if (modoAdmin) return toast("Ya estás en modo administrador.");
     $("#admin-error").textContent = sbActivo ? "" : "Falta conectar la base de datos: completá CONFIG.supabase en productos.js (ver COMO-USAR.md).";
     $("#admin-submit").disabled = !sbActivo;
     loginDlg.showModal();
     $("#admin-pass").value = "";
     $("#admin-email").focus();
-  });
+  }
+  window.addEventListener("hashchange", abrirLogin);
   $("#admin-cancel").addEventListener("click", () => loginDlg.close());
   $("#admin-form").addEventListener("submit", async e => {
     e.preventDefault();
@@ -993,6 +998,7 @@
       else borrarSesion();
     } catch { /* sin conexión: queda como cliente */ }
   }
+  abrirLogin(); // si se entró con la dirección secreta
 
   // Los clientes ven los cambios nuevos sin recargar: se actualiza al volver a la pestaña y cada 60 s
   async function refrescar() {
