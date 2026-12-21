@@ -219,12 +219,15 @@ http.createServer(async (req, res) => {
   }
 
   /* --- Fotos del catálogo (las de la carpeta fotos/) --- */
-  if (u.pathname.startsWith("/fotos/")) {
+  // (y los íconos del navegador: fotos/*.png y /favicon.ico)
+  const IMG = { ".jpg": "image/jpeg", ".png": "image/png", ".ico": "image/x-icon" };
+  if (u.pathname.startsWith("/fotos/") || u.pathname === "/favicon.ico") {
     const foto = path.normalize(path.join(ROOT, decodeURIComponent(u.pathname)));
-    if (!foto.startsWith(path.join(ROOT, "fotos") + path.sep) || !foto.endsWith(".jpg")) { res.writeHead(404); return res.end("404"); }
+    const enFotos = foto.startsWith(path.join(ROOT, "fotos") + path.sep) && /\.(jpg|png)$/.test(foto);
+    if (!enFotos && u.pathname !== "/favicon.ico") { res.writeHead(404); return res.end("404"); }
     return fs.readFile(foto, (e, d) => {
       if (e) { res.writeHead(404); return res.end("404"); }
-      res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "max-age=3600" });
+      res.writeHead(200, { "Content-Type": IMG[path.extname(foto)], "Cache-Control": "max-age=3600" });
       res.end(d);
     });
   }

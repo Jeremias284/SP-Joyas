@@ -1,7 +1,7 @@
 # SP Joyas — configuración de Netlify
 # Publica solo los archivos de la página (no las herramientas, el modo de prueba ni el SQL).
 [build]
-  command = "rm -rf dist && mkdir -p dist && cp -r index.html styles.css app.js productos.js fotos dist/"
+  command = "rm -rf dist && mkdir -p dist && cp -r index.html styles.css app.js productos.js favicon.ico fotos dist/"
   publish = "dist"
 
 # Las fotos no cambian de nombre: se guardan en caché una semana
