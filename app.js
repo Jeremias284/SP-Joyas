@@ -15,6 +15,9 @@
   const SB = CONFIG.supabase || {};
   const sbActivo = !!(SB.url && SB.anonKey);
   const SESION_KEY = "spj_sesion";
+  // Marca de "esta pestaña está en modo administrador": dura solo mientras la pestaña esté abierta.
+  // Así spjoyas.com.ar siempre abre como cliente; al modo administrador se entra con la dirección secreta.
+  const PESTANA_ADMIN = "spj_pestana_admin";
 
   async function sb(ruta, { method = "GET", body, token, prefer } = {}) {
     const headers = { apikey: SB.anonKey };
@@ -572,6 +575,7 @@
 
   async function setModoAdmin(on) {
     modoAdmin = on;
+    try { on ? sessionStorage.setItem(PESTANA_ADMIN, "1") : sessionStorage.removeItem(PESTANA_ADMIN); } catch { /* navegador sin sessionStorage */ }
     document.body.classList.toggle("is-admin", on);
     bar.hidden = !on;
     $("#admin-new").hidden = !(on && catalogoEnBase);
@@ -625,10 +629,18 @@
   // Entrar: no hay botón a la vista de los clientes. El ingreso se abre solo
   // con la dirección secreta  spjoyas.com.ar/#gestion-spj  (guardala en favoritos).
   const ACCESO_SECRETO = "#gestion-spj";
-  function abrirLogin() {
+  async function abrirLogin() {
     if (location.hash !== ACCESO_SECRETO) return;
     history.replaceState(null, "", location.pathname + location.search); // borra la palabra de la barra
     if (modoAdmin) return toast("Ya estás en modo administrador.");
+    // Con la sesión guardada en este navegador entra directo, sin volver a pedir la contraseña
+    if (sbActivo && leerSesion()) {
+      try {
+        const t = await token();
+        if (t && await esAdministrador(t)) { await setModoAdmin(true); return toast("Entraste al modo administrador."); }
+        borrarSesion();
+      } catch { /* sin conexión: se pide el ingreso */ }
+    }
     $("#admin-error").textContent = sbActivo ? "" : "Falta conectar la base de datos: completá CONFIG.supabase en productos.js (ver COMO-USAR.md).";
     $("#admin-submit").disabled = !sbActivo;
     loginDlg.showModal();
@@ -1171,8 +1183,11 @@
   // Aviso si se cierra la página con cambios sin guardar
   window.addEventListener("beforeunload", e => { if (cantPendientes()) { e.preventDefault(); e.returnValue = ""; } });
 
-  // Si ya había una sesión abierta en este navegador, entra directo al modo administrador
-  if (sbActivo && leerSesion()) {
+  // spjoyas.com.ar abre siempre como cliente. Solo si ESTA pestaña ya estaba en modo administrador
+  // (por ejemplo, recargó la página mientras editaba) sigue en ese modo.
+  let pestanaAdmin = false;
+  try { pestanaAdmin = sessionStorage.getItem(PESTANA_ADMIN) === "1"; } catch { /* sin sessionStorage */ }
+  if (sbActivo && pestanaAdmin && leerSesion()) {
     try {
       const t = await token();
       if (t && await esAdministrador(t)) setModoAdmin(true);

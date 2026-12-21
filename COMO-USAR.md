@@ -82,7 +82,8 @@ supabase: {
 
 1. Entrá a la dirección secreta **https://spjoyas.com.ar/#gestion-spj** (guardala en favoritos; los clientes
    no ven ningún botón de acceso) e ingresá **email y contraseña**. La sesión queda guardada en ese navegador:
-   las próximas veces entrás directo con spjoyas.com.ar.
+   las próximas veces, esa misma dirección entra directo sin pedir la contraseña.
+   **spjoyas.com.ar** sola siempre muestra la página como la ve un cliente. Para cerrar la sesión del todo, tocá **Salir**.
 2. Aparece abajo la barra **✎ Modo administrador**. Tocá **Catálogo** o abrí cualquier categoría.
 3. En cada producto podés cambiar:
    - **Nombre**.
