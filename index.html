@@ -260,16 +260,24 @@
           <input id="of-nombre" type="text" maxlength="120" required placeholder="Ej: Combo Regalo Resuelto"></label>
         <label class="admin-login__field np-full"><span>Descripción</span>
           <textarea id="of-desc" rows="3" maxlength="400" required></textarea></label>
-        <label class="admin-login__field np-full"><span>Qué incluye <small>(opcional, para combos · uno por renglón)</small></span>
-          <textarea id="of-incluye" rows="4" placeholder="Cadenita a elección&#10;Par de aros a elección"></textarea></label>
+        <div class="admin-login__field np-full"><span>Productos del combo <small>(opcional · hasta 8, cada uno con su foto)</small></span>
+          <div class="cb-items" id="of-items"><!-- app.js --></div>
+          <div class="cb-add">
+            <input id="of-buscar" type="search" list="of-catalogo" autocomplete="off" placeholder="🔍 Buscar en el catálogo (ej: anillo, pulsera…)">
+            <datalist id="of-catalogo"></datalist>
+            <button type="button" class="adm__btn" id="of-item-nuevo">+ Agregar a mano</button>
+          </div>
+        </div>
         <label class="admin-login__field"><span>Precio antes ($) <small>(tachado)</small></span>
-          <input id="of-antes" type="number" min="0" step="100" inputmode="numeric" placeholder="Opcional"></label>
+          <input id="of-antes" type="number" min="0" step="100" inputmode="numeric" placeholder="Opcional">
+          <small id="of-antes-ayuda" class="cb-ayuda"></small></label>
         <label class="admin-login__field"><span>Precio de la oferta ($)</span>
           <input id="of-precio" type="number" min="0" step="100" inputmode="numeric" placeholder="A consultar"></label>
-        <div class="admin-login__field np-full"><span>Foto</span>
+        <div class="admin-login__field np-full"><span>Foto principal <small>(opcional en combos: si no hay, se arma un collage con las fotos de los productos)</small></span>
           <div class="np-foto">
             <label class="adm__btn"><input id="of-foto" type="file" accept="image/*" hidden>📷 Cambiar foto</label>
             <div class="np-preview" id="of-preview"></div>
+            <button type="button" class="cb-quitar-foto" id="of-foto-quitar" hidden>Quitar foto</button>
           </div>
         </div>
         <label class="adm__check np-full of-visible"><input id="of-activo" type="checkbox" checked> Visible para los compradores
@@ -282,6 +290,22 @@
         <button type="submit" class="btn btn--primary" id="of-submit">Guardar oferta</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- CLIENTES: detalle de un combo (qué productos incluye, con fotos) -->
+  <dialog class="combo-dlg" id="combo-dlg" aria-labelledby="cd-title">
+    <div class="combo-dlg__box">
+      <button type="button" class="combo-dlg__close" id="cd-close" aria-label="Cerrar">✕</button>
+      <p class="chapter">✦ Oferta del día · Combo</p>
+      <h2 id="cd-title"></h2>
+      <p class="combo-dlg__lead" id="cd-lead"></p>
+      <ul class="combo-dlg__items" id="cd-items"></ul>
+      <div class="combo-dlg__total" id="cd-total"></div>
+      <a class="btn btn--wa combo-dlg__wa" id="cd-wa" target="_blank" rel="noopener" href="#">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
+        Quiero este combo por WhatsApp
+      </a>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

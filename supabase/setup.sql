@@ -167,6 +167,11 @@ do $$ begin
 end $$;
 -- Oferta oculta: queda guardada pero los compradores no la ven (el administrador sí)
 alter table public.ofertas add column if not exists activo boolean not null default true;
+-- Productos del combo: lista de { nombre, detalle, precio, img } (hasta 8 por oferta)
+alter table public.ofertas add column if not exists items jsonb not null default '[]'::jsonb;
+alter table public.ofertas drop constraint if exists ofertas_items_lista;
+alter table public.ofertas add constraint ofertas_items_lista
+  check (jsonb_typeof(items) = 'array' and jsonb_array_length(items) <= 8);
 alter table public.ofertas enable row level security;
 drop trigger if exists ofertas_updated_at on public.ofertas;
 create trigger ofertas_updated_at before update on public.ofertas
@@ -186,8 +191,8 @@ create policy "Admins borran ofertas" on public.ofertas
   for delete to authenticated using (public.es_admin());
 revoke all on public.ofertas from anon, authenticated;
 grant select on public.ofertas to anon, authenticated;
-grant insert (nombre, descripcion, incluye, precio_separado, precio, img, orden, activo) on public.ofertas to authenticated;
-grant update (nombre, descripcion, incluye, precio_separado, precio, img, orden, activo) on public.ofertas to authenticated;
+grant insert (nombre, descripcion, incluye, items, precio_separado, precio, img, orden, activo) on public.ofertas to authenticated;
+grant update (nombre, descripcion, incluye, items, precio_separado, precio, img, orden, activo) on public.ofertas to authenticated;
 grant delete on public.ofertas to authenticated;
 
 -- 7) Espacio de fotos: cualquiera puede verlas; solo un administrador sube o cambia

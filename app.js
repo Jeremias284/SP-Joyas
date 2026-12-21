@@ -364,40 +364,110 @@
   }
 
   const track = $("#offers-track");
-  function tarjetaOferta(o) {
+  // Productos del combo. Los combos viejos (solo texto en "incluye") se leen como productos sin foto.
+  const itemsDe = o => Array.isArray(o.items) && o.items.length
+    ? o.items.filter(i => i && i.nombre).map(i => ({ nombre: String(i.nombre), detalle: String(i.detalle || ""), precio: typeof i.precio === "number" ? i.precio : null, img: i.img || null }))
+    : (o.incluye || []).filter(Boolean).map(n => ({ nombre: String(n), detalle: "", precio: null, img: null }));
+  // "Precio antes": el que cargó la vendedora o, si lo dejó vacío, la suma de los productos del combo
+  const precioAntesDe = o => {
+    if (typeof o.precio_separado === "number") return o.precio_separado;
+    const it = itemsDe(o);
+    return it.length > 1 && it.every(i => typeof i.precio === "number") ? it.reduce((s, i) => s + i.precio, 0) : null;
+  };
+  function datosOferta(o) {
+    const items = itemsDe(o);
     const conPrecio = typeof o.precio === "number";
-    const conAntes = typeof o.precio_separado === "number" && conPrecio && o.precio_separado > o.precio;
-    const combo = (o.incluye || []).length > 0;
+    const antes = precioAntesDe(o);
+    const conAntes = typeof antes === "number" && conPrecio && antes > o.precio;
+    const combo = items.length > 0;
     const msg = [
       "¡Hola *SP Joyas*! ✨",
-      "Quiero esta *oferta del día:*",
+      combo ? "Quiero este *combo de la oferta del día:*" : "Quiero esta *oferta del día:*",
       "",
       `✦ *Oferta:* ${o.nombre}`,
+      ...(combo ? [`✦ *Incluye:* ${items.map(i => i.nombre).join(", ")}`] : []),
       `✦ *Precio:* ${conPrecio ? money(o.precio) : "a consultar"}`,
       ...(o.img ? [`✦ *Foto:* ${new URL(o.img, location.href).href}`] : []),
       "",
       "▸ ¿Qué opciones tienen disponibles hoy?"
     ].join("\n");
+    return { items, conPrecio, antes, conAntes, combo, msg };
+  }
+  // Precio. En la tarjeta: "Antes $X · Ahorrás $Y" en un renglón y el precio grande abajo (más compacto)
+  const precioHTML = (o, d, enTarjeta = false) => `
+        <div class="offer__price">
+          ${d.conAntes ? (enTarjeta
+            ? `<p class="offer__was">Antes <s>${money(d.antes)}</s> <span class="offer__save">Ahorrás ${money(d.antes - o.precio)}</span></p>`
+            : `<p class="offer__was">${d.combo ? "Comprado por separado" : "Antes"} <s>${money(d.antes)}</s></p>`) : ""}
+          <p class="offer__now">${d.conPrecio ? money(o.precio) : `<span class="offer__ask">Consultá el precio</span>`}</p>
+          ${d.conAntes && !enTarjeta ? `<p class="offer__save">Ahorrás ${money(d.antes - o.precio)}</p>` : ""}
+        </div>`;
+
+  function tarjetaOferta(o, idx) {
+    const d = datosOferta(o);
+    const conFotos = d.items.filter(i => i.img);
+    // Foto: la principal; si un combo no tiene, un collage con las fotos de sus productos
+    const visual = o.img ? `<div class="offer__img">${imgTag(o.img, o.nombre)}</div>`
+      : conFotos.length ? `<div class="offer__img offer__collage" data-n="${Math.min(conFotos.length, 4)}">${conFotos.slice(0, 4).map(i => imgTag(i.img, i.nombre)).join("")}</div>`
+      : "";
+    let incluye = "";
+    if (d.combo) {
+      const fotos = d.items.some(i => i.img);
+      const max = fotos ? 4 : 2; // miniaturas: 4 por fila; lista de texto: 2 renglones (el resto en "Ver qué incluye")
+      const visibles = d.items.length > max ? d.items.slice(0, max - 1) : d.items;
+      const resto = d.items.length - visibles.length;
+      incluye = `
+        <div class="offer__inc">
+          <p class="offer__inc-tit">Incluye ${d.items.length} producto${d.items.length > 1 ? "s" : ""}</p>
+          ${fotos
+            ? `<div class="offer__thumbs">${visibles.map(i => `<button type="button" class="offer__thumb" data-ver-combo="${idx}" title="${esc(i.nombre)}">${i.img ? imgTag(i.img, i.nombre) : "<b>✦</b>"}<small>${esc(i.nombre)}</small></button>`).join("")}${resto ? `<button type="button" class="offer__thumb offer__thumb--mas" data-ver-combo="${idx}"><b>+${resto}</b><small>más</small></button>` : ""}</div>`
+            : `<ul class="offer__list">${visibles.map(i => `<li>${esc(i.nombre)}</li>`).join("")}${resto ? `<li>y ${resto} más</li>` : ""}</ul>`}
+          <button type="button" class="offer__ver" data-ver-combo="${idx}">Ver qué incluye →</button>
+        </div>`;
+    }
     return `
-      <article class="offer__card${visibleOf(o) ? "" : " offer__card--oculta"}" data-oferta="${o.id ?? ""}">
-        <div class="offer__stamp" aria-hidden="true"><span>OFERTA</span></div>
+      <article class="offer__card${visibleOf(o) ? "" : " offer__card--oculta"}${d.combo ? " offer__card--combo" : ""}" data-oferta="${o.id ?? ""}">
+        <div class="offer__stamp" aria-hidden="true"><span>${d.combo ? "COMBO" : "OFERTA"}</span></div>
         ${visibleOf(o) ? "" : `<p class="offer__oculta">👁 Oculta · los compradores no la ven</p>`}
         ${modoAdmin && ofertasEnBase ? `<button type="button" class="offer__edit" data-editar-oferta="${o.id}">✎ Editar</button>` : ""}
-        ${o.img ? `<div class="offer__img">${imgTag(o.img, o.nombre)}</div>` : ""}
+        ${visual}
         <h3 class="offer__name">${esc(o.nombre)}</h3>
         <p class="offer__lead">${esc(o.descripcion)}</p>
-        ${combo ? `<ul class="offer__list">${o.incluye.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
-        <div class="offer__price">
-          ${conAntes ? `<p class="offer__was">${combo ? "Comprado por separado" : "Antes"} <s>${money(o.precio_separado)}</s></p>` : ""}
-          <p class="offer__now">${conPrecio ? money(o.precio) : `<span class="offer__ask">Consultá el precio</span>`}</p>
-          ${conAntes ? `<p class="offer__save">Ahorrás ${money(o.precio_separado - o.precio)}</p>` : ""}
-        </div>
-        <a class="btn btn--offer btn--wa" href="${waLink(msg)}" target="_blank" rel="noopener">
+        ${incluye}
+        ${precioHTML(o, d, true)}
+        <a class="btn btn--offer btn--wa" href="${waLink(d.msg)}" target="_blank" rel="noopener">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
-          ${combo ? "Quiero mi combo por WhatsApp" : "La quiero por WhatsApp"}
+          ${d.combo ? "Lo quiero por WhatsApp" : "La quiero por WhatsApp"}
         </a>
       </article>`;
   }
+
+  // Detalle de un combo: cada producto con su foto, características y precio suelto
+  const comboDlg = $("#combo-dlg");
+  function abrirCombo(o) {
+    const d = datosOferta(o);
+    $("#cd-title").textContent = o.nombre;
+    $("#cd-lead").textContent = o.descripcion;
+    $("#cd-items").innerHTML = d.items.map(i => `
+      <li class="cd-item">
+        <div class="cd-item__img">${i.img ? imgTag(i.img, i.nombre) : "<b>✦</b>"}</div>
+        <div class="cd-item__txt">
+          <strong>${esc(i.nombre)}</strong>
+          ${i.detalle ? `<span>${esc(i.detalle)}</span>` : ""}
+          ${typeof i.precio === "number" ? `<small>Suelto: ${money(i.precio)}</small>` : ""}
+        </div>
+      </li>`).join("");
+    $("#cd-total").innerHTML = precioHTML(o, d);
+    $("#cd-wa").href = waLink(d.msg);
+    comboDlg.showModal();
+  }
+  $("#cd-close").addEventListener("click", () => comboDlg.close());
+  comboDlg.addEventListener("click", e => { if (e.target === comboDlg) comboDlg.close(); }); // tocar afuera cierra
+  $("#offers-track").addEventListener("click", e => {
+    const b = e.target.closest("[data-ver-combo]");
+    if (b) abrirCombo(OFERTAS[Number(b.dataset.verCombo)]);
+  });
+
   function renderOfertas() {
     // Los textos cuentan solo las que ven los compradores
     const n = OFERTAS.filter(visibleOf).length, plural = n > 1;
@@ -408,7 +478,7 @@
     if (admin && ocultas) $("#offer-title").insertAdjacentHTML("beforeend", ` <small class="offer__ocultas">+ ${ocultas} oculta${ocultas > 1 ? "s" : ""}</small>`);
     $("#offer-new").hidden = !admin;
     $("#offer-empty").hidden = !(admin && !OFERTAS.length);
-    track.innerHTML = OFERTAS.map(tarjetaOferta).join("");
+    track.innerHTML = OFERTAS.map((o, i) => tarjetaOferta(o, i)).join("");
     track.classList.toggle("is-single", OFERTAS.length === 1);
     track.scrollLeft = 0;
     // Textos y accesos que dicen "oferta" u "ofertas"
@@ -776,19 +846,111 @@
 
   /* ---------- Ofertas del día: crear, editar y eliminar ---------- */
   const ofertaDlg = $("#oferta-dlg");
-  let ofertaFoto = null;
-  let ofertaEditando = null; // null = oferta nueva
+  let ofertaFoto = null;      // foto principal nueva (File)
+  let quitarFotoPrincipal = false;
+  let ofertaEditando = null;  // null = oferta nueva
+  let itemsEdit = [];         // productos del combo mientras se edita: { nombre, detalle, precio, img, file, vista }
+  const MAX_ITEMS = 8;
+
+  // Solo se borran del almacenamiento las fotos subidas para ofertas (nunca las de productos del catálogo)
+  const esFotoDeOferta = url => !!(url && PREFIJO_FOTOS && (url.startsWith(PREFIJO_FOTOS + "ofertas/") || url.startsWith(PREFIJO_FOTOS + "oferta/")));
+  const fotosDeOferta = o => [o?.img, ...itemsDe(o || {}).map(i => i.img)].filter(esFotoDeOferta);
+
+  // Buscador del catálogo: todos los productos visibles, "Nombre · CÓDIGO"
+  const productosCatalogo = () => CAT.flatMap(l => l.subcategorias.flatMap(s => s.productos.filter(p => p.activo !== false)));
+  const etiquetaProducto = p => `${p.nombre} · ${p.codigo}`;
+  function cargarBuscador() {
+    $("#of-catalogo").innerHTML = productosCatalogo().map(p => `<option value="${esc(etiquetaProducto(p))}"></option>`).join("");
+  }
+
+  function sumaPrecios(items) {
+    return items.length > 1 && items.every(i => typeof i.precio === "number") ? items.reduce((s, i) => s + i.precio, 0) : null;
+  }
+  function ayudaPrecioAntes() {
+    const suma = sumaPrecios(itemsEdit.filter(i => i.nombre.trim()));
+    $("#of-antes-ayuda").textContent = suma ? `Si lo dejás vacío, se usa la suma de los productos: ${money(suma)}` : "";
+  }
+
+  function renderItemsEdit() {
+    $("#of-items").innerHTML = itemsEdit.map((it, i) => `
+      <div class="cb-item" data-i="${i}">
+        <label class="cb-item__foto" title="Cambiar foto">
+          ${it.vista || it.img ? `<img src="${esc(it.vista || it.img)}" alt="">` : `<span>📷<small>Foto</small></span>`}
+          <input type="file" accept="image/*" hidden data-item-foto>
+        </label>
+        <div class="cb-item__datos">
+          <input data-k="nombre" value="${esc(it.nombre)}" maxlength="80" placeholder="Nombre (ej: Anillo de plata 925)">
+          <input data-k="detalle" value="${esc(it.detalle)}" maxlength="160" placeholder="Características (material, medida, color…)">
+          <input data-k="precio" value="${it.precio ?? ""}" type="number" min="0" step="100" inputmode="numeric" placeholder="Precio suelto $ (opcional)">
+        </div>
+        <button type="button" class="cb-item__quitar" data-quitar aria-label="Quitar ${esc(it.nombre || "producto")}">✕</button>
+      </div>`).join("");
+    const lleno = itemsEdit.length >= MAX_ITEMS;
+    $("#of-buscar").disabled = lleno;
+    $("#of-item-nuevo").disabled = lleno;
+    $("#of-buscar").placeholder = lleno ? `Máximo ${MAX_ITEMS} productos por combo` : "🔍 Buscar en el catálogo (ej: anillo, pulsera…)";
+    ayudaPrecioAntes();
+  }
+  function agregarItem(it) {
+    if (itemsEdit.length >= MAX_ITEMS) return;
+    itemsEdit.push({ nombre: "", detalle: "", precio: null, img: null, file: null, vista: null, ...it });
+    renderItemsEdit();
+  }
+  $("#of-item-nuevo").addEventListener("click", () => {
+    agregarItem({});
+    $("#of-items").lastElementChild?.querySelector("[data-k=nombre]").focus();
+  });
+  $("#of-buscar").addEventListener("input", e => {
+    const p = productosCatalogo().find(x => etiquetaProducto(x) === e.target.value);
+    if (!p) return;
+    agregarItem({
+      nombre: p.nombre,
+      detalle: [p.material, p.desc].filter(Boolean).join(" · ").slice(0, 160),
+      precio: typeof p.precio === "number" ? p.precio : null,
+      img: p.img || null
+    });
+    e.target.value = "";
+  });
+  $("#of-items").addEventListener("input", e => {
+    const k = e.target.dataset.k;
+    if (!k) return;
+    const it = itemsEdit[e.target.closest(".cb-item").dataset.i];
+    it[k] = k === "precio" ? (e.target.value.trim() === "" ? null : Math.max(0, Math.round(Number(e.target.value)))) : e.target.value;
+    if (k !== "detalle") ayudaPrecioAntes();
+  });
+  $("#of-items").addEventListener("change", e => {
+    if (!e.target.matches("[data-item-foto]") || !e.target.files[0]) return;
+    const it = itemsEdit[e.target.closest(".cb-item").dataset.i];
+    it.file = e.target.files[0];
+    it.vista = URL.createObjectURL(it.file);
+    renderItemsEdit();
+  });
+  $("#of-items").addEventListener("click", e => {
+    if (!e.target.closest("[data-quitar]")) return;
+    itemsEdit.splice(Number(e.target.closest(".cb-item").dataset.i), 1);
+    renderItemsEdit();
+  });
+
+  function vistaFotoPrincipal(src) {
+    $("#of-preview").innerHTML = src ? `<img src="${esc(src)}" alt="">` : "";
+    $("#of-foto-quitar").hidden = !src;
+  }
   function abrirOferta(o) {
     ofertaEditando = o;
     $("#of-title").textContent = o ? "Editar oferta" : "Nueva oferta";
     $("#of-nombre").value = o?.nombre || "";
     $("#of-desc").value = o?.descripcion || "";
-    $("#of-incluye").value = (o?.incluye || []).join("\n");
     $("#of-antes").value = o?.precio_separado ?? "";
     $("#of-precio").value = o?.precio ?? "";
     $("#of-foto").value = "";
     ofertaFoto = null;
-    $("#of-preview").innerHTML = o?.img ? `<img src="${esc(o.img)}" alt="">` : "";
+    quitarFotoPrincipal = false;
+    vistaFotoPrincipal(o?.img);
+    // Los combos viejos (solo texto en "incluye") pasan a ser productos sin foto
+    itemsEdit = itemsDe(o || {}).map(i => ({ ...i, file: null, vista: null }));
+    $("#of-buscar").value = "";
+    cargarBuscador();
+    renderItemsEdit();
     $("#of-error").textContent = "";
     $("#of-activo").checked = !o || visibleOf(o);
     $("#of-delete").hidden = !o;
@@ -811,7 +973,7 @@
       if (!t) throw new Error("Tu sesión venció. Volvé a ingresar.");
       const res = await sb(`/rest/v1/ofertas?id=eq.${encodeURIComponent(o.id)}`, { method: "DELETE", token: t, prefer: "return=representation" });
       if (!Array.isArray(res) || !res.length) throw new Error("No se pudo eliminar (sin permiso o ya no existe).");
-      await borrarFotoSubida(o.img);
+      for (const f of fotosDeOferta(o)) await borrarFotoSubida(f);
       OFERTAS = OFERTAS.filter(x => x !== o);
       renderOfertas();
       ofertaDlg.close();
@@ -824,29 +986,45 @@
   });
   $("#of-foto").addEventListener("change", () => {
     ofertaFoto = $("#of-foto").files[0] || null;
-    if (ofertaFoto) $("#of-preview").innerHTML = `<img src="${URL.createObjectURL(ofertaFoto)}" alt="">`;
+    if (ofertaFoto) { quitarFotoPrincipal = false; vistaFotoPrincipal(URL.createObjectURL(ofertaFoto)); }
+  });
+  $("#of-foto-quitar").addEventListener("click", () => {
+    ofertaFoto = null;
+    quitarFotoPrincipal = true;
+    $("#of-foto").value = "";
+    vistaFotoPrincipal(null);
   });
   $("#oferta-form").addEventListener("submit", async e => {
     e.preventDefault();
     const btn = $("#of-submit");
+    $("#of-error").textContent = "";
+    const items = itemsEdit.filter(i => i.nombre.trim() || i.file || i.img || i.detalle.trim());
+    if (items.some(i => !i.nombre.trim())) { $("#of-error").textContent = "Poné el nombre de cada producto del combo (o quitá el que está vacío con ✕)."; return; }
     btn.disabled = true;
     btn.textContent = "Guardando…";
-    $("#of-error").textContent = "";
     try {
       const t = await token();
       if (!t) throw new Error("Tu sesión venció. Volvé a ingresar.");
       const numero = v => v.trim() === "" ? null : Math.max(0, Math.round(Number(v)));
+      // Fotos nuevas de los productos del combo
+      let n = 0;
+      for (const it of items) if (it.file) {
+        btn.textContent = `Subiendo fotos… (${++n})`;
+        it.img = await subirFoto(it.file, "ofertas", "combo");
+        it.file = null;
+      }
       const fila = {
         nombre: $("#of-nombre").value.trim(),
         descripcion: $("#of-desc").value.trim(),
-        incluye: $("#of-incluye").value.split("\n").map(x => x.trim()).filter(Boolean),
+        items: items.map(i => ({ nombre: i.nombre.trim(), detalle: i.detalle.trim(), precio: i.precio ?? null, img: i.img || null })),
+        incluye: items.map(i => i.nombre.trim()),
         precio_separado: numero($("#of-antes").value),
         precio: numero($("#of-precio").value),
         activo: $("#of-activo").checked
       };
       const o = ofertaEditando;
-      const fotoAnterior = o?.img;
       if (ofertaFoto) { btn.textContent = "Subiendo foto…"; fila.img = await subirFoto(ofertaFoto, "ofertas", "oferta"); }
+      else if (quitarFotoPrincipal || !o) fila.img = null;
       let res;
       if (o) {
         res = await sb(`/rest/v1/ofertas?id=eq.${encodeURIComponent(o.id)}`, { method: "PATCH", body: fila, token: t, prefer: "return=representation" });
@@ -855,7 +1033,9 @@
         res = await sb("/rest/v1/ofertas", { method: "POST", body: fila, token: t, prefer: "return=representation" });
       }
       if (!Array.isArray(res) || !res.length) throw new Error("No se pudo guardar (sin permiso).");
-      if (o && fila.img && fotoAnterior !== fila.img) await borrarFotoSubida(fotoAnterior);
+      // Fotos que ya no usa esta oferta
+      const enUso = new Set(fotosDeOferta(res[0]));
+      for (const f of fotosDeOferta(o)) if (!enUso.has(f)) await borrarFotoSubida(f);
       OFERTAS = o ? OFERTAS.map(x => x === o ? res[0] : x) : [...OFERTAS, res[0]];
       renderOfertas();
       ofertaDlg.close();
@@ -863,8 +1043,9 @@
       toast(!fila.activo ? "✓ Oferta guardada como oculta: los compradores no la ven."
         : o ? "✓ Se guardó la oferta. Ya la ven los clientes." : "✓ Oferta creada. Ya la ven los clientes.");
     } catch (err) {
-      $("#of-error").textContent = /check constraint/i.test(err.message) ? "El nombre y la descripción no pueden quedar vacíos."
-        : /activo/i.test(err.message) ? "Falta actualizar la base: ejecutá de nuevo supabase/setup.sql en Supabase."
+      $("#of-error").textContent = /items_lista/i.test(err.message) ? `Un combo puede tener hasta ${MAX_ITEMS} productos.`
+        : /check constraint/i.test(err.message) ? "El nombre y la descripción no pueden quedar vacíos."
+        : /activo|items/i.test(err.message) ? "Falta actualizar la base: ejecutá de nuevo supabase/setup.sql en Supabase."
         : mensajeError(err);
     } finally {
       btn.disabled = false;

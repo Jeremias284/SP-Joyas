@@ -238,7 +238,7 @@ html { scroll-padding-top: 84px; }
 .offers__track {
   display: flex; gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
   padding: 46px 26px 34px; scrollbar-width: none;
-  align-items: flex-start; /* cada tarjeta con su altura: el botón queda pegado al precio, no al fondo */
+  /* Todas las tarjetas del mismo alto; el botón de WhatsApp queda alineado abajo en todas */
 }
 .offers__track::-webkit-scrollbar { display: none; }
 /* Centradas cuando entran; deslizables cuando no */
@@ -270,7 +270,72 @@ html { scroll-padding-top: 84px; }
 }
 .offers__track.is-single .offer__card { flex-basis: min(90vw, 560px); }
 .offer__name { color: #fff; font-size: clamp(1.5rem, 2.6vw, 2rem); margin-bottom: .35em; }
-.offer__card .btn--offer { font-size: 1rem; padding: 16px 22px; }
+.offer__card .btn--offer { font-size: 1rem; padding: 16px 22px; margin-top: auto; }
+.offer__card .offer__price { margin-top: auto; } /* precio y botón juntos al pie de la tarjeta */
+.offer__card .offer__price + .btn--offer { margin-top: 0; }
+.offer__card .offer__was { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; }
+.offer__card .offer__was .offer__save { margin: 0; padding: 4px 10px; font-size: .78rem; }
+.offer__card .offer__price { margin-bottom: 14px; }
+
+/* Combo: collage con las fotos de sus productos (cuando no hay foto principal) */
+.offer__collage { display: grid; gap: 4px; background: rgba(255, 255, 255, .08); grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; }
+.offer__collage[data-n="1"] { grid-template-columns: 1fr; }
+.offer__collage[data-n="3"] > :first-child { grid-row: span 2; }
+.offer__collage img, .offer__collage .ph { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+
+/* Combo: miniaturas de lo que incluye */
+.offer__inc { margin: 0 0 16px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .06); }
+.offer__inc-tit { margin: 0 0 10px; font: 600 .72rem/1 var(--f-label); letter-spacing: .16em; text-transform: uppercase; color: var(--champagne); }
+.offer__thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.offer__thumb { display: grid; gap: 4px; padding: 0; border: 0; background: none; color: #E3E8F5; cursor: pointer; text-align: center; min-width: 0; }
+.offer__thumb img, .offer__thumb .ph, .offer__thumb b {
+  width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; border: 2px solid rgba(255, 255, 255, .12);
+  display: grid; place-items: center; background: rgba(255, 255, 255, .06); color: var(--champagne);
+}
+.offer__thumb .ph small { display: none; }
+.offer__thumb small { font-size: .7rem; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.offer__thumb:hover img { border-color: var(--champagne); }
+.offer__thumb--mas b { font: 700 1.1rem/1 var(--f-body); }
+.offer__inc .offer__list { margin: 0; padding: 0; background: none; }
+.offer__ver { margin-top: 10px; padding: 0; border: 0; background: none; color: var(--champagne); font: 700 .85rem/1.2 var(--f-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Detalle del combo (ventana para el cliente) */
+.combo-dlg { width: min(520px, calc(100% - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 24px; background: var(--porcelana); color: var(--tinta); box-shadow: var(--shadow-lg); }
+.combo-dlg::backdrop { background: rgba(11, 30, 77, .6); backdrop-filter: blur(4px); }
+.combo-dlg__box { position: relative; padding: 30px 26px 26px; }
+.combo-dlg__close { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, .12); font-size: 1rem; cursor: pointer; }
+.combo-dlg h2 { font-size: clamp(1.6rem, 5vw, 2.1rem); margin: 0 40px 6px 0; }
+.combo-dlg__lead { margin: 0 0 18px; color: var(--grafito); }
+.combo-dlg__items { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; }
+.cd-item { display: flex; gap: 14px; align-items: center; padding: 10px; border-radius: 16px; background: #fff; border: 1px solid var(--lino); }
+.cd-item__img { flex: 0 0 76px; height: 76px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: #EEF1F8; color: var(--cobalto); }
+.cd-item__img img, .cd-item__img .ph { width: 100%; height: 100%; object-fit: cover; }
+.cd-item__img .ph small { display: none; }
+.cd-item__txt { display: grid; gap: 3px; min-width: 0; }
+.cd-item__txt strong { font-size: 1rem; }
+.cd-item__txt span { font-size: .88rem; color: var(--grafito); }
+.cd-item__txt small { font-size: .82rem; font-weight: 700; color: var(--cobalto); }
+.combo-dlg__total { text-align: center; }
+.combo-dlg__total .offer__was { color: var(--grafito); }
+.combo-dlg__total .offer__was s { color: var(--tinta); }
+.combo-dlg__total .offer__now { color: var(--cobalto); font-size: 2.6rem; }
+.combo-dlg__total .offer__save { background: rgba(30, 79, 194, .1); color: var(--cobalto); }
+.combo-dlg__wa { width: 100%; }
+
+/* Panel: productos del combo */
+.cb-items { display: grid; gap: 8px; }
+.cb-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 14px; background: #fff; border: 1.5px solid var(--lino); }
+.cb-item__foto { flex: 0 0 72px; height: 72px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: #EEF1F8; cursor: pointer; border: 1.5px dashed #B9C3DD; }
+.cb-item__foto img { width: 100%; height: 100%; object-fit: cover; }
+.cb-item__foto span { display: grid; place-items: center; font-size: 1.3rem; }
+.cb-item__foto small { font-size: .7rem; color: var(--grafito); }
+.cb-item__datos { flex: 1; display: grid; gap: 6px; min-width: 0; }
+.np-grid .cb-item__datos input { padding: 8px 10px; border: 1.5px solid var(--lino); border-radius: 10px; font: 400 .88rem/1.3 var(--f-body); width: 100%; }
+.cb-item__quitar { flex: 0 0 30px; height: 30px; border-radius: 50%; border: 0; background: #F6E3DE; color: #B0452F; cursor: pointer; font-weight: 700; }
+.cb-add { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.np-grid .cb-add input { flex: 1 1 220px; padding: 10px 12px; border: 1.5px solid var(--lino); border-radius: 12px; font: 400 .9rem/1.3 var(--f-body); }
+.cb-ayuda { color: var(--cobalto) !important; font-size: .78rem; }
+.cb-quitar-foto { border: 0; background: none; color: #B0452F; font: 700 .82rem/1 var(--f-body); text-decoration: underline; cursor: pointer; }
 .offer__ask { font: 600 1.5rem/1.2 var(--f-body); }
 .offer__stamp {
   position: absolute; top: -34px; right: -18px; width: 116px; height: 116px; border-radius: 50%;
@@ -281,9 +346,13 @@ html { scroll-padding-top: 84px; }
 .offer__stamp span { font: 600 1rem/1 var(--f-label); letter-spacing: .18em; }
 @keyframes wiggle { 50% { transform: rotate(4deg) scale(1.05); } }
 .offer__lead { color: #C9D3EC; font-size: .98rem; margin: 0 auto 18px; max-width: 46ch; }
-/* En el carrusel la descripción ocupa como máximo 4 renglones, así las tarjetas quedan parejas */
-.offers__track:not(.is-single) .offer__lead { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
-.offer__img { border-radius: 20px; overflow: hidden; margin-bottom: 20px; aspect-ratio: 4/3; border: 5px solid rgba(255, 255, 255, .08); }
+/* En el carrusel el nombre ocupa hasta 2 renglones y la descripción hasta 3, así las tarjetas quedan parejas */
+.offers__track:not(.is-single) .offer__lead { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.offer__img { border-radius: 20px; overflow: hidden; margin-bottom: 18px; aspect-ratio: 16/11; border: 5px solid rgba(255, 255, 255, .08); }
+.offers__track:not(.is-single) .offer__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* Lista de texto de los combos: un renglón por producto */
+.offer__inc .offer__list li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.offer__inc .offer__list li::before { margin-right: 8px; }
 .offers__track.is-single .offer__img { aspect-ratio: 16/10; }
 .offer__img img { width: 100%; height: 100%; object-fit: cover; }
 /* Qué incluye (combos): lista compacta en un solo recuadro */

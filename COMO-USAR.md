@@ -103,8 +103,16 @@ descripción, material (opcional) y foto, y tocá **Crear producto**. El código
 y el producto aparece al instante en la tienda.
 
 **Ofertas del día (pueden ser varias):** con la sesión iniciada, bajá hasta la sección de ofertas.
-- **+ Nueva oferta** — crea otra tarjeta: nombre, descripción, qué incluye (opcional, para combos;
-  uno por renglón), precio antes (tachado), precio de la oferta y foto. Tocá **Crear oferta**.
+- **+ Nueva oferta** — crea otra tarjeta: nombre, descripción, precio antes (tachado), precio de la oferta
+  y foto. Tocá **Crear oferta**.
+- **Combos** (varios productos en una misma oferta) — en **Productos del combo**:
+  - escribí en **🔍 Buscar en el catálogo** (ej: "anillo") y elegí el producto: se carga solo con su foto,
+    nombre, características y precio;
+  - o tocá **+ Agregar a mano** y completá nombre, características, precio suelto y foto (📷);
+  - **✕** quita un producto. Hasta 8 por combo.
+  - Si dejás vacío el **Precio antes**, se usa la suma de los precios de los productos.
+  - Si el combo no tiene foto principal, la tarjeta arma un collage con las fotos de los productos.
+  - El cliente toca **Ver qué incluye** y ve cada producto con su foto y características.
 - **✎ Editar** (en cada tarjeta) — cambiás cualquier dato y tocás **Guardar oferta**.
 - **Visible para los compradores** (dentro de Editar) — si la destildás, la oferta queda guardada pero
   los compradores no la ven. Vos la seguís viendo marcada como **Oculta** para volver a mostrarla cuando quieras
