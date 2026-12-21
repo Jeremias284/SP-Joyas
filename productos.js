@@ -23,7 +23,7 @@ const CONFIG = {
   horarios: "Coordinamos el día y horario de tu visita por WhatsApp.", // ej: "Lun a sáb de 10 a 20 h"
   instagram: "", // ej: "https://instagram.com/spjoyas"
 
-  logo: "https://plain-enam-prod-public.komododecks.com/202611/30/KNz8MSEQAXObA18PxxT6/image.jpg",
+  logo: "fotos/logo.jpg",
 
   // Oferta principal (sección ✦ 07)
   oferta: {
