@@ -165,12 +165,16 @@ do $$ begin
     select nombre, descripcion, incluye, precio_separado, precio, img, 10 from public.oferta where id = 1;
   end if;
 end $$;
+-- Oferta oculta: queda guardada pero los compradores no la ven (el administrador sí)
+alter table public.ofertas add column if not exists activo boolean not null default true;
 alter table public.ofertas enable row level security;
 drop trigger if exists ofertas_updated_at on public.ofertas;
 create trigger ofertas_updated_at before update on public.ofertas
   for each row execute function public.set_updated_at();
 drop policy if exists "Todos ven las ofertas" on public.ofertas;
-create policy "Todos ven las ofertas" on public.ofertas for select to anon, authenticated using (true);
+drop policy if exists "Ver ofertas" on public.ofertas;
+create policy "Ver ofertas" on public.ofertas
+  for select to anon, authenticated using (activo or public.es_admin());
 drop policy if exists "Admins crean ofertas" on public.ofertas;
 create policy "Admins crean ofertas" on public.ofertas
   for insert to authenticated with check (public.es_admin());
@@ -182,8 +186,8 @@ create policy "Admins borran ofertas" on public.ofertas
   for delete to authenticated using (public.es_admin());
 revoke all on public.ofertas from anon, authenticated;
 grant select on public.ofertas to anon, authenticated;
-grant insert (nombre, descripcion, incluye, precio_separado, precio, img, orden) on public.ofertas to authenticated;
-grant update (nombre, descripcion, incluye, precio_separado, precio, img, orden) on public.ofertas to authenticated;
+grant insert (nombre, descripcion, incluye, precio_separado, precio, img, orden, activo) on public.ofertas to authenticated;
+grant update (nombre, descripcion, incluye, precio_separado, precio, img, orden, activo) on public.ofertas to authenticated;
 grant delete on public.ofertas to authenticated;
 
 -- 7) Espacio de fotos: cualquiera puede verlas; solo un administrador sube o cambia

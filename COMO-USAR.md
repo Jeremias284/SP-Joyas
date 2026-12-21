@@ -104,7 +104,10 @@ y el producto aparece al instante en la tienda.
 - **+ Nueva oferta** — crea otra tarjeta: nombre, descripción, qué incluye (opcional, para combos;
   uno por renglón), precio antes (tachado), precio de la oferta y foto. Tocá **Crear oferta**.
 - **✎ Editar** (en cada tarjeta) — cambiás cualquier dato y tocás **Guardar oferta**.
-- **🗑 Eliminar oferta** (dentro de Editar) — la saca de la página al instante.
+- **Visible para los compradores** (dentro de Editar) — si la destildás, la oferta queda guardada pero
+  los compradores no la ven. Vos la seguís viendo marcada como **Oculta** para volver a mostrarla cuando quieras
+  (sirve para ofertas que se repiten, como Día de la Madre o Navidad).
+- **🗑 Eliminar oferta** (dentro de Editar) — la borra para siempre.
 
 Los clientes ven las tarjetas una al lado de la otra: en el celular las deslizan con el dedo y en la compu
 con las flechas. Si no queda ninguna oferta, la sección se oculta sola.

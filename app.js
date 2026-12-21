@@ -346,12 +346,15 @@
   /* ---------- Ofertas del día ---------- */
   // Se leen de Supabase (tabla "ofertas", pueden ser varias). Si todavía no existe,
   // se usa la tabla vieja "oferta" (una sola) y, si tampoco, la de productos.js.
-  const OFERTA_CAMPOS = "id,nombre,descripcion,incluye,precio_separado,precio,img,orden";
+  // Ofertas ocultas (activo = false): Supabase no se las manda a los compradores;
+  // el administrador, con su sesión, las recibe igual para poder volver a mostrarlas.
+  const visibleOf = o => o.activo !== false;
   async function cargarOfertas() {
     if (!sbActivo) return;
     try {
-      const filas = await sb(`/rest/v1/ofertas?select=${OFERTA_CAMPOS}&order=orden.asc,id.asc`);
-      if (Array.isArray(filas)) { OFERTAS = filas; ofertasEnBase = true; return; }
+      const t = modoAdmin ? await token() : undefined;
+      const filas = await sb("/rest/v1/ofertas?select=*&order=orden.asc,id.asc", { token: t });
+      if (Array.isArray(filas)) { OFERTAS = modoAdmin ? filas : filas.filter(visibleOf); ofertasEnBase = true; return; }
     } catch { /* tabla nueva todavía no creada */ }
     ofertasEnBase = false;
     try {
@@ -376,8 +379,9 @@
       "▸ ¿Qué opciones tienen disponibles hoy?"
     ].join("\n");
     return `
-      <article class="offer__card" data-oferta="${o.id ?? ""}">
+      <article class="offer__card${visibleOf(o) ? "" : " offer__card--oculta"}" data-oferta="${o.id ?? ""}">
         <div class="offer__stamp" aria-hidden="true"><span>OFERTA</span></div>
+        ${visibleOf(o) ? "" : `<p class="offer__oculta">👁 Oculta · los compradores no la ven</p>`}
         ${modoAdmin && ofertasEnBase ? `<button type="button" class="offer__edit" data-editar-oferta="${o.id}">✎ Editar</button>` : ""}
         ${o.img ? `<div class="offer__img">${imgTag(o.img, o.nombre)}</div>` : ""}
         <h3 class="offer__name">${esc(o.nombre)}</h3>
@@ -395,14 +399,17 @@
       </article>`;
   }
   function renderOfertas() {
-    const n = OFERTAS.length, plural = n > 1;
+    // Los textos cuentan solo las que ven los compradores
+    const n = OFERTAS.filter(visibleOf).length, plural = n > 1;
+    const ocultas = OFERTAS.length - n;
     const admin = modoAdmin && ofertasEnBase;
     $("#oferta").hidden = !n && !admin;
-    $("#offer-title").textContent = plural ? `${n} ofertas del día` : "La oferta del día";
+    $("#offer-title").textContent = plural ? `${n} ofertas del día` : n ? "La oferta del día" : "Ofertas del día";
+    if (admin && ocultas) $("#offer-title").insertAdjacentHTML("beforeend", ` <small class="offer__ocultas">+ ${ocultas} oculta${ocultas > 1 ? "s" : ""}</small>`);
     $("#offer-new").hidden = !admin;
-    $("#offer-empty").hidden = !(admin && !n);
+    $("#offer-empty").hidden = !(admin && !OFERTAS.length);
     track.innerHTML = OFERTAS.map(tarjetaOferta).join("");
-    track.classList.toggle("is-single", n === 1);
+    track.classList.toggle("is-single", OFERTAS.length === 1);
     track.scrollLeft = 0;
     // Textos y accesos que dicen "oferta" u "ofertas"
     document.querySelectorAll(".js-ir-oferta").forEach(a => { a.textContent = plural ? a.dataset.plur : a.dataset.sing; a.hidden = !n; });
@@ -501,8 +508,11 @@
     renderOfertas();
     actualizarBarra();
     rerender();
-    // El administrador ve también los productos ocultos
+    // El administrador ve también los productos y las ofertas ocultas (al salir, se dejan de ver)
     if (await cargarCatalogo()) { $("#admin-new").hidden = !(on && catalogoEnBase); rerender(); }
+    if (!on) OFERTAS = OFERTAS.filter(visibleOf);
+    await cargarOfertas();
+    renderOfertas();
   }
 
   /* ---------- Sesión de Supabase (se guarda en este navegador) ---------- */
@@ -775,6 +785,7 @@
     ofertaFoto = null;
     $("#of-preview").innerHTML = o?.img ? `<img src="${esc(o.img)}" alt="">` : "";
     $("#of-error").textContent = "";
+    $("#of-activo").checked = !o || visibleOf(o);
     $("#of-delete").hidden = !o;
     $("#of-submit").textContent = o ? "Guardar oferta" : "Crear oferta";
     ofertaDlg.showModal();
@@ -825,7 +836,8 @@
         descripcion: $("#of-desc").value.trim(),
         incluye: $("#of-incluye").value.split("\n").map(x => x.trim()).filter(Boolean),
         precio_separado: numero($("#of-antes").value),
-        precio: numero($("#of-precio").value)
+        precio: numero($("#of-precio").value),
+        activo: $("#of-activo").checked
       };
       const o = ofertaEditando;
       const fotoAnterior = o?.img;
@@ -843,9 +855,12 @@
       renderOfertas();
       ofertaDlg.close();
       if (!o) track.scrollTo({ left: track.scrollWidth, behavior: "smooth" });
-      toast(o ? "✓ Se guardó la oferta. Ya la ven los clientes." : "✓ Oferta creada. Ya la ven los clientes.");
+      toast(!fila.activo ? "✓ Oferta guardada como oculta: los compradores no la ven."
+        : o ? "✓ Se guardó la oferta. Ya la ven los clientes." : "✓ Oferta creada. Ya la ven los clientes.");
     } catch (err) {
-      $("#of-error").textContent = /check constraint/i.test(err.message) ? "El nombre y la descripción no pueden quedar vacíos." : mensajeError(err);
+      $("#of-error").textContent = /check constraint/i.test(err.message) ? "El nombre y la descripción no pueden quedar vacíos."
+        : /activo/i.test(err.message) ? "Falta actualizar la base: ejecutá de nuevo supabase/setup.sql en Supabase."
+        : mensajeError(err);
     } finally {
       btn.disabled = false;
       btn.textContent = ofertaEditando ? "Guardar oferta" : "Crear oferta";

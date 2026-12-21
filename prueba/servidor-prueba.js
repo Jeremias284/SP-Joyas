@@ -58,9 +58,9 @@ let oferta = { nombre: ctx.o.nombre, descripcion: ctx.o.descripcion, incluye: [.
   precio_separado: ctx.o.precioSeparado ?? null, precio: ctx.o.precioCombo ?? null, img: ctx.o.img || null };
 
 // Ofertas del día (varias): arranca con la oferta de productos.js, como hace setup.sql
-let ofertas = [{ id: 1, ...oferta, orden: 10 }];
+let ofertas = [{ id: 1, ...oferta, orden: 10, activo: true }];
 let ofertaId = 1;
-const OFERTA_OK = ["nombre", "descripcion", "incluye", "precio_separado", "precio", "img", "orden"];
+const OFERTA_OK = ["nombre", "descripcion", "incluye", "precio_separado", "precio", "img", "orden", "activo"];
 const ofertaInvalida = b => (("nombre" in b || !b.__parcial) && !String(b.nombre ?? "").trim()) ||
   (("descripcion" in b || !b.__parcial) && !String(b.descripcion ?? "").trim());
 
@@ -171,13 +171,14 @@ http.createServer(async (req, res) => {
     }
     if (u.pathname === "/rest/v1/ofertas") {
       const id = Number((u.searchParams.get("id") || "").replace(/^eq\./, ""));
-      if (req.method === "GET") return json(res, 200, [...ofertas].sort((a, b) => a.orden - b.orden || a.id - b.id));
+      // Como la regla de Supabase: los compradores solo reciben las visibles
+      if (req.method === "GET") return json(res, 200, ofertas.filter(o => o.activo || esAdmin(req)).sort((a, b) => a.orden - b.orden || a.id - b.id));
       if (req.method === "POST") {
         const b = await leer(req);
         if (!esAdmin(req)) return json(res, 403, { message: "new row violates row-level security policy" });
         if (Object.keys(b).some(k => !OFERTA_OK.includes(k))) return json(res, 401, { message: "permission denied" });
         if (ofertaInvalida(b)) return json(res, 400, { message: "violates check constraint (ofertas)" });
-        const fila = { id: ++ofertaId, incluye: [], precio_separado: null, precio: null, img: null, orden: 0, ...b };
+        const fila = { id: ++ofertaId, incluye: [], precio_separado: null, precio: null, img: null, orden: 0, activo: true, ...b };
         ofertas.push(fila);
         console.log(`✔ Oferta creada #${fila.id}: ${fila.nombre}`);
         return json(res, 201, [fila]);
