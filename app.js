@@ -497,7 +497,8 @@
     $("#offers-prev").hidden = !desborda || track.scrollLeft < 8;
     $("#offers-next").hidden = !desborda || track.scrollLeft + track.clientWidth > track.scrollWidth - 8;
   }
-  const pasoTarjeta = () => (track.querySelector(".offer__card")?.offsetWidth || 320) + 24;
+  // Una tarjeta exacta (ancho + separación): al moverse siempre quedan tarjetas enteras
+  const pasoTarjeta = () => (track.querySelector(".offer__card")?.offsetWidth || 320) + (parseFloat(getComputedStyle(track).columnGap) || 24);
   $("#offers-prev").addEventListener("click", () => track.scrollBy({ left: -pasoTarjeta(), behavior: "smooth" }));
   $("#offers-next").addEventListener("click", () => track.scrollBy({ left: pasoTarjeta(), behavior: "smooth" }));
   track.addEventListener("scroll", actualizarFlechas, { passive: true });

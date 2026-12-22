@@ -234,11 +234,22 @@ html { scroll-padding-top: 84px; }
 }
 .offer__new:hover { background: #F2D9A6; }
 .offer__empty { max-width: 520px; margin: 30px auto 10px; padding: 22px; border-radius: 18px; text-align: center; color: #fff; background: rgba(255, 255, 255, .08); border: 1px dashed rgba(233, 201, 139, .5); }
-.offers { max-width: 1340px; margin: 0 auto; }
+/* Carrusel: siempre se ven tarjetas ENTERAS (3 en compu, 2 en tablet, 1 en celular).
+   Cada tarjeta mide justo una fracción del ancho visible y al moverse se alinea sola (scroll-snap),
+   así nunca queda una cortada a los costados. Las flechas van afuera, en los márgenes. */
+.offers { max-width: 1340px; margin: 0 auto; padding-inline: 64px; }
 .offers__track {
-  display: flex; gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
-  padding: 46px 26px 34px; scrollbar-width: none;
+  /* El sello girado sobresale ~12px de su tarjeta. --pad (16) le da lugar en el borde y
+     --gap (32) ≥ --pad + 12: así el sello de la tarjeta de al lado (fuera de vista) nunca se asoma */
+  --gap: 32px; --pad: 16px; --por-vista: 3;
+  display: flex; gap: var(--gap); overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+  padding: 46px var(--pad) 34px; scroll-padding-inline: var(--pad); scrollbar-width: none;
   /* Todas las tarjetas del mismo alto; el botón de WhatsApp queda alineado abajo en todas */
+}
+@media (max-width: 1100px) { .offers__track { --por-vista: 2; } }
+@media (max-width: 760px) {
+  .offers { padding-inline: 0; }
+  .offers__track { --por-vista: 1; }
 }
 .offers__track::-webkit-scrollbar { display: none; }
 /* Centradas cuando entran; deslizables cuando no */
@@ -250,25 +261,23 @@ html { scroll-padding-top: 84px; }
   box-shadow: 0 10px 26px rgba(0, 0, 0, .3); display: grid; place-items: center; padding-bottom: 4px;
 }
 .offers__arrow:hover { background: var(--champagne); }
-.offers__arrow--prev { left: 0; }
-.offers__arrow--next { right: 0; }
+.offers__arrow--prev { left: 4px; }
+.offers__arrow--next { right: 4px; }
 @media (max-width: 760px) { .offers__arrow { display: none !important; } }
-/* Celular: la tarjeta siguiente se asoma por el costado, así se nota que se puede deslizar */
 @media (max-width: 600px) {
   .offer { padding-inline: 0; }
   .offer .offer__head, .offer .offer__foot, .offer .offer__empty { margin-inline: 20px; }
-  .offers__track { padding-inline: 18px; gap: 14px; scroll-padding-inline: 18px; }
-  .offers__track:not(.is-single) .offer__card { flex-basis: 80vw; scroll-snap-align: start; }
 }
 .offer__foot { max-width: 620px; margin: 0 auto; text-align: center; }
 
 .offer__card {
-  position: relative; flex: 0 0 min(82vw, 360px); scroll-snap-align: center; text-align: center;
+  position: relative; text-align: center;
+  flex: 0 0 calc((100% - (var(--por-vista) - 1) * var(--gap)) / var(--por-vista)); scroll-snap-align: start;
   display: flex; flex-direction: column;
   background: var(--noche); color: #fff; border-radius: 28px; padding: 50px clamp(20px, 4vw, 32px) 30px;
   box-shadow: 0 30px 60px rgba(0, 0, 0, .32); border: 1px solid rgba(233, 201, 139, .35);
 }
-.offers__track.is-single .offer__card { flex-basis: min(90vw, 560px); }
+.offers__track.is-single .offer__card { flex-basis: min(100%, 560px); }
 .offer__name { color: #fff; font-size: clamp(1.5rem, 2.6vw, 2rem); margin-bottom: .35em; }
 .offer__card .btn--offer { font-size: 1rem; padding: 16px 22px; margin-top: auto; }
 .offer__card .offer__price { margin-top: auto; } /* precio y botón juntos al pie de la tarjeta */
@@ -379,7 +388,7 @@ html { scroll-padding-top: 84px; }
 .offer__ocultas { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 6px 12px; border-radius: 999px; background: #B0452F; color: #fff; font: 700 .8rem/1 var(--f-body); }
 .of-visible { flex-wrap: wrap; gap: 6px 8px; padding: 12px 14px; border-radius: 12px; background: #F2F4FA; }
 .of-visible small { width: 100%; font-weight: 400; color: #5B6170; }
-.offer__card .offer__stamp { width: 96px; height: 96px; top: -28px; right: -12px; }
+.offer__card .offer__stamp { width: 96px; height: 96px; top: -28px; right: -6px; }
 .offer__card .offer__stamp span { font-size: .85rem; }
 @media (max-width: 520px) { .offer__card .offer__stamp { width: 80px; height: 80px; right: -6px; top: -24px; } .offer__stamp span { font-size: .75rem; } }
 
