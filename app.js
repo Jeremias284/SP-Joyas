@@ -417,10 +417,17 @@
   let lastFocus = null;
   let vistaActual = null; // { lineId, subId }
 
-  // Etiqueta de stock sobre la foto
-  function stockBadge(p) {
+  // Productos personalizados (hechos a pedido para una persona): Anillos/Lapiceras/Pulseras personalizadas,
+  // Cadenas con iniciales… No muestran "¡Última unidad!" ni "N disponibles": se hacen a medida.
+  const CATEGORIA_PERSONALIZADA = /personaliz|inicial/i;
+  const esPersonalizado = sub => !!sub && CATEGORIA_PERSONALIZADA.test(sub.nombre);
+  const subDe = p => CAT.flatMap(l => l.subcategorias).find(s => s.productos.includes(p));
+
+  // Etiqueta de stock sobre la foto (en personalizados solo "Sin stock", si la vendedora lo marca en 0)
+  function stockBadge(p, personalizado = esPersonalizado(subDe(p))) {
     if (typeof p.stock !== "number") return "";
     if (p.stock === 0) return `<span class="stock stock--out">Sin stock</span>`;
+    if (personalizado) return "";
     if (p.stock <= 3) return `<span class="stock stock--low">¡${p.stock === 1 ? "Última unidad" : `Últimas ${p.stock}`}!</span>`;
     return `<span class="stock stock--ok">${p.stock} disponibles</span>`;
   }
@@ -511,7 +518,7 @@
             ${insigniaGaleria(p)}
             ${p.activo === false ? `<span class="product__oculto">Oculto</span>` : ""}
             ${p.tag && !out ? `<span class="product__tag">${esc(p.tag)}</span>` : ""}
-            ${stockBadge(p)}
+            ${stockBadge(p, esPersonalizado(sub))}
           </div>
           <div class="product__body">
             <p class="product__code">${p.material ? `<span class="product__mat">${esc(p.material)}</span> · ` : ""}${esc(p.codigo)}</p>
