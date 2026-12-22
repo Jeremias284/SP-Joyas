@@ -118,7 +118,22 @@ h1 em, h2 em, p em { font-style: italic; color: var(--cobalto); }
 .f3 { top: 80px; right: calc((var(--m) - var(--w)) / 2 - 10px); transform: rotate(5deg); animation-delay: -4s; }
 .f4 { top: 390px; right: calc((var(--m) - var(--w)) / 2 + 12px); transform: rotate(-4deg); animation-delay: -1s; }
 @keyframes bob { 50% { translate: 0 -12px; } }
-@media (max-width: 1240px) { .hero__floats { display: none; } }
+/* Celular y tablet: no hay margen al lado del texto, así que las fotos van a los costados del logo (dos y dos).
+   Todo se mide desde el centro: --logo es el logo, --w cada foto y --sep la distancia entre ellos */
+@media (max-width: 1240px) {
+  .hero { --w: clamp(84px, 25.5vw, 165px); --logo: clamp(108px, 33vw, 190px); --sep: clamp(12px, 4vw, 48px); --alto: 14px; padding-top: 30px; }
+  .hero .logo-ring { --aire: calc((2 * var(--w) + var(--alto) - var(--logo)) / 2); width: var(--logo); margin-block: var(--aire) calc(var(--aire) + 28px); }
+  .hero .eyebrow { margin-top: 0; line-height: 1.6; text-wrap: balance; }
+  .hero__floats .float, .hero__floats .f2, .hero__floats .f4 {
+    --w: inherit; --borde: calc(50% - var(--logo) / 2 - var(--sep) - var(--w));
+    border-width: clamp(4px, 1vw, 6px); border-radius: clamp(18px, 3.4vw, 26px); animation-name: bob-corto;
+  }
+  .f1, .f3 { top: 30px; }
+  .f2, .f4 { top: calc(30px + var(--w) + var(--alto)); }
+  .f1 { left: calc(var(--borde) - 3px); } .f2 { left: calc(var(--borde) + 3px); }
+  .f3 { right: calc(var(--borde) - 3px); } .f4 { right: calc(var(--borde) + 3px); }
+}
+@keyframes bob-corto { 50% { translate: 0 -5px; } }
 
 /* ---------- Barra de navegación ---------- */
 html { scroll-padding-top: 84px; }

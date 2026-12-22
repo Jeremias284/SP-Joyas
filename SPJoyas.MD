@@ -84,7 +84,8 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
 - Paleta: cobalto `#1E4FC2`, cobalto noche `#0B1E4D`, champagne `#E9C98B`, porcelana `#F7F5F0`, tinta `#121418`,
   grafito `#5B5F68`, lino `#E4DED3`. Tipografías: Bodoni Moda (títulos), Josefin Sans (etiquetas), DM Sans (texto).
 - Fotos de la portada: **cuadradas con puntas redondeadas** (como las de las ofertas), apenas inclinadas. El usuario
-  rechazó el formato de arco. Se achican según el margen libre y se ocultan en pantallas de menos de 1240 px.
+  rechazó el formato de arco. En compu van en los márgenes, a los costados del texto; en pantallas de menos
+  de 1240 px (tablet y celular) van dos y dos a los costados del logo. Están en `fotos/portada/`.
 - **Todos los botones que llevan a WhatsApp son verdes** (`#25D366`), para que se reconozcan al instante.
 - La sección de ofertas es la única pintada entera de cobalto, con el sello "OFERTA"/"COMBO" en champagne.
 - Tarjetas de oferta: **todas del mismo alto**, con precio y botón de WhatsApp alineados abajo. El usuario rechazó
