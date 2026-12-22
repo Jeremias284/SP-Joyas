@@ -1572,10 +1572,15 @@
   // Aviso si se cierra la página con cambios sin guardar
   window.addEventListener("beforeunload", e => { if (cantPendientes()) { e.preventDefault(); e.returnValue = ""; } });
 
-  // spjoyas.com.ar abre siempre como cliente. Solo si ESTA pestaña ya estaba en modo administrador
-  // (por ejemplo, recargó la página mientras editaba) sigue en ese modo.
+  // spjoyas.com.ar abre siempre como cliente. Solo si se RECARGÓ la página (F5 / botón recargar) y esta
+  // pestaña estaba en modo administrador, sigue en ese modo. Escribir la dirección, entrar desde un link
+  // o volver atrás abre como cliente aunque la pestaña haya estado en modo administrador antes.
+  const recargo = (performance.getEntriesByType?.("navigation")[0] || {}).type === "reload";
   let pestanaAdmin = false;
-  try { pestanaAdmin = sessionStorage.getItem(PESTANA_ADMIN) === "1"; } catch { /* sin sessionStorage */ }
+  try {
+    pestanaAdmin = recargo && sessionStorage.getItem(PESTANA_ADMIN) === "1";
+    if (!pestanaAdmin) sessionStorage.removeItem(PESTANA_ADMIN);
+  } catch { /* sin sessionStorage */ }
   if (sbActivo && pestanaAdmin && leerSesion()) {
     try {
       const t = await token();
