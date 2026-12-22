@@ -107,16 +107,16 @@ h1 em, h2 em, p em { font-style: italic; color: var(--cobalto); }
 /* Fotos cuadradas con puntas redondeadas (como las de las ofertas). Viven en el margen libre a los
    costados del bloque central (820px): --m es ese margen y --w el tamaño, que se achica si hay poco lugar */
 .hero__floats .float {
-  --m: (50% - 410px); --w: clamp(165px, var(--m) * .74, 200px);
+  --m: (50% - 410px); --w: clamp(165px, var(--m) * .8, 240px);
   position: absolute; width: var(--w); aspect-ratio: 1; object-fit: cover;
   border-radius: 26px; box-shadow: var(--shadow-lg);
   border: 6px solid #fff; animation: bob 7s ease-in-out infinite;
 }
-.hero__floats .f2, .hero__floats .f4 { --w: clamp(150px, var(--m) * .66, 180px); }
+.hero__floats .f2, .hero__floats .f4 { --w: clamp(150px, var(--m) * .72, 215px); }
 .f1 { top: 60px; left: calc((var(--m) - var(--w)) / 2 - 10px); transform: rotate(-5deg); }
-.f2 { top: 350px; left: calc((var(--m) - var(--w)) / 2 + 12px); transform: rotate(4deg); animation-delay: -2s; }
+.f2 { top: 370px; left: calc((var(--m) - var(--w)) / 2 + 12px); transform: rotate(4deg); animation-delay: -2s; }
 .f3 { top: 80px; right: calc((var(--m) - var(--w)) / 2 - 10px); transform: rotate(5deg); animation-delay: -4s; }
-.f4 { top: 370px; right: calc((var(--m) - var(--w)) / 2 + 12px); transform: rotate(-4deg); animation-delay: -1s; }
+.f4 { top: 390px; right: calc((var(--m) - var(--w)) / 2 + 12px); transform: rotate(-4deg); animation-delay: -1s; }
 @keyframes bob { 50% { translate: 0 -12px; } }
 @media (max-width: 1240px) { .hero__floats { display: none; } }
 
