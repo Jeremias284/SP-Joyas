@@ -88,6 +88,8 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
   mientras se escribe (`buscarProductos`): nombre, categoría, línea, material, código, descripción y nombre de la oferta;
   alcanza con las primeras letras ("car" → carteras),
   ignora acentos y plurales y conoce sinónimos (`SINONIMOS`: collar → cadena, cartera → marroquinería…).
+- También encuentra las ofertas sin enlazar y los combos por su nombre (salen con su propia tarjeta). Si nada coincide con
+  todas las palabras, muestra lo parecido con un aviso.
 - Filtros: línea y "En oferta"; orden por precio. Sin resultados, ofrece preguntar por WhatsApp.
 
 ## Decisiones de diseño

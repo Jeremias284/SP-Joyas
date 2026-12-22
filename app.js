@@ -617,26 +617,68 @@
   // La frase que se repite en casi todas las descripciones no sirve para buscar ("c" encontraría todo por "Consultá")
   const FRASE_COMUN = /consult[aá] por whatsapp.*$/i;
   // Todas las palabras tienen que estar (alcanza con las primeras letras). Primero lo que coincide en el nombre; al final, lo que no tiene stock.
-  function buscarProductos(texto) {
+  // Devuelve una función que puntúa un producto u oferta (null = no coincide).
+  // Con parcial = true alcanza con que coincida alguna palabra (para sugerir algo parecido).
+  function puntuador(texto, parcial = false) {
     const terminos = palabras(texto).filter((t, _, todos) => !SIN_VALOR.has(t) || todos.length === 1).map(raiz);
     // Mientras se escribe "anillos de…", la última palabra a medias ("d") no descarta resultados
     const ultima = terminos.length > 1 ? terminos[terminos.length - 1] : null;
     const aMedias = ultima && (/^[a-z]$/.test(ultima) || [...SIN_VALOR].some(x => x.startsWith(ultima))) ? ultima : null;
     const sinonimos = new Map(terminos.map(t => [t, sinonimosDe(t)]));
-    const res = [];
-    for (const line of CAT) for (const sub of line.subcategorias) for (const p of sub.productos) {
-      const nombre = palabras(p.nombre), resto = palabras([sub.nombre, line.nombre, p.material, p.codigo, ofertaDe(p)?.nombre].join(" "));
-      const desc = palabras(String(p.desc ?? "").replace(FRASE_COMUN, ""));
-      let puntos = 0;
-      const esta = terminos.every(t => {
+    return (nombreTxt, restoTxt, descTxt) => {
+      const nombre = palabras(nombreTxt), resto = palabras(restoTxt);
+      const desc = palabras(String(descTxt ?? "").replace(FRASE_COMUN, ""));
+      let puntos = 0, aciertos = 0;
+      for (const t of terminos) {
         const n = coincide(nombre, t) ? 3 : coincide(resto, t) ? 2
           : sinonimos.get(t).some(x => coincide([...nombre, ...resto], x)) || (t.length > 2 && coincide(desc, t)) ? 1 : 0;
-        puntos += n;
-        return n || t === aMedias;
-      });
-      if (esta) res.push({ p, line, sub, puntos: puntos - (sinStock(p) ? 100 : 0) });
+        if (n && (!parcial || t.length > 2)) { puntos += n; aciertos++; }
+        else if (!parcial && t !== aMedias) return null;
+      }
+      if (parcial) return terminos.length > 1 && aciertos ? aciertos * 10 + puntos : null;
+      return puntos;
+    };
+  }
+  function buscarProductos(texto, parcial) {
+    const puntuar = puntuador(texto, parcial), res = [];
+    for (const line of CAT) for (const sub of line.subcategorias) for (const p of sub.productos) {
+      const puntos = puntuar(p.nombre, [sub.nombre, line.nombre, p.material, p.codigo, ofertaDe(p)?.nombre].join(" "), p.desc);
+      if (puntos !== null) res.push({ p, line, sub, puntos: puntos - (sinStock(p) ? 100 : 0) });
     }
     return res.sort((a, b) => b.puntos - a.puntos);
+  }
+  // Ofertas que no se ven a través de un producto del catálogo (sin enlazar) y combos: salen con su propia tarjeta.
+  // Tienen la misma forma que un resultado común, pero sin línea ni categoría.
+  function buscarOfertas(texto, parcial) {
+    const puntuar = puntuador(texto, parcial), codigos = new Set(productosCatalogo().filter(p => !sinStock(p)).map(p => p.codigo));
+    return OFERTAS.filter(visibleOf).filter(o => itemsDe(o).length || !codigosDe(o).some(c => codigos.has(c))).flatMap(o => {
+      const puntos = puntuar(o.nombre, itemsDe(o).map(i => i.nombre).join(" ") + " oferta", o.descripcion);
+      return puntos === null ? [] : [{ o, p: { nombre: o.nombre, precio: o.precio }, line: { id: "" }, sub: null, puntos }];
+    });
+  }
+  // Ofertas primero cuando empatan (el orden de sort es estable)
+  const buscarTodo = (texto, parcial) => [...buscarOfertas(texto, parcial), ...buscarProductos(texto, parcial)].sort((a, b) => b.puntos - a.puntos);
+
+  function tarjetaOfertaBuscada(o) {
+    const d = datosOferta(o), foto = o.img || d.items.find(i => i.img)?.img;
+    return `
+        <article class="product">
+          <div class="product__media"${foto ? ` data-foto-oferta="${OFERTAS.indexOf(o)}" role="button" tabindex="0" aria-label="Ver fotos de ${esc(o.nombre)}"` : ""}>
+            ${imgTag(foto, o.nombre)}
+            <span class="product__oferta">✦ ${d.combo ? "Combo" : "En oferta"}</span>
+          </div>
+          <div class="product__body">
+            <p class="product__code">Oferta del día</p>
+            <h3>${esc(o.nombre)}</h3>
+            <p class="product__desc">${esc(o.descripcion)}</p>
+            <p class="product__price ${d.conPrecio ? "product__price--oferta" : "product__price--ask"}">${d.conAntes ? `<s>${money(d.antes)}</s> ` : ""}${d.conPrecio ? money(o.precio) : "Consultar precio"}</p>
+            <button type="button" class="product__ver-oferta" data-ir-oferta="${o.id ?? ""}">Ver ${d.combo ? "el combo" : "la oferta"} →</button>
+            <a class="btn btn--wa btn--block" href="${waLink(d.msg)}" target="_blank" rel="noopener">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
+              Consultar por WhatsApp
+            </a>
+          </div>
+        </article>`;
   }
 
   function renderBusqueda(keepScroll = false) {
@@ -644,13 +686,16 @@
     const scroll = $(".vitrina__sheet").scrollTop;
     $("#busq-x").hidden = !busq.q;
     $("#vitrina-lines").innerHTML = CAT.map(l => `<button class="vitrina__line" data-line="${l.id}" data-sub="todo">${esc(l.nombre)}</button>`).join("");
-    const todos = buscarProductos(busq.q);
-    const enOferta = r => !sinStock(r.p) && ofertaDe(r.p);
+    let todos = buscarTodo(busq.q);
+    // Nada con todas las palabras ("gorra nike"): se muestra lo que coincide con alguna, avisando
+    let parecidos = false;
+    if (!todos.length && busq.q.trim()) { todos = buscarTodo(busq.q, true); parecidos = todos.length > 0; }
+    const enOferta = r => r.o || (!sinStock(r.p) && ofertaDe(r.p));
     const hayOfertas = todos.some(enOferta);
     if (!busq.q.trim() && !busq.oferta) {
       // Todavía no escribió nada: accesos a las categorías con más productos
       const cats = CAT.flatMap(l => l.subcategorias.map(s => ({ l, s }))).sort((a, b) => b.s.productos.length - a.s.productos.length).slice(0, 10);
-      $("#vitrina-crumb").textContent = `${todos.length} productos en el catálogo`;
+      $("#vitrina-crumb").textContent = `${todos.filter(r => !r.o).length} productos en el catálogo`;
       $("#vitrina-title").textContent = "¿Qué estás buscando?";
       $("#vitrina-tabs").innerHTML = "";
       $("#vitrina-grid").innerHTML = `<div class="busq-vacio"><p>Escribí un producto, un material o un código. O empezá por acá:</p>
@@ -668,17 +713,18 @@
       lista.sort((a, b) => sinStock(a.p) - sinStock(b.p) || (v(a) === v(b) ? 0 : v(a) - v(b)));
     }
     const chip = (f, texto, n, on, extra = "") => `<button class="tab${extra}${on ? " is-active" : ""}" data-f="${f}" aria-pressed="${!!on}">${esc(texto)} <small>${n}</small></button>`;
-    $("#vitrina-crumb").textContent = `${lista.length} ${lista.length === 1 ? "resultado" : "resultados"}`;
+    $("#vitrina-crumb").textContent = `${lista.length} ${parecidos ? (lista.length === 1 ? "parecido" : "parecidos") : lista.length === 1 ? "resultado" : "resultados"}`;
     $("#vitrina-title").textContent = busq.q.trim() ? `“${busq.q.trim()}”` : "Productos en oferta";
     $("#vitrina-tabs").innerHTML = !todos.length ? "" : chip("linea:", "Todo", porOferta.length, !busq.linea)
       + CAT.map(l => { const n = porOferta.filter(r => r.line.id === l.id).length; return n ? chip("linea:" + l.id, l.nombre, n, busq.linea === l.id) : ""; }).join("")
       + (hayOfertas || busq.oferta ? chip("oferta", "✦ En oferta", todos.filter(r => enOferta(r) && deLinea(r)).length, busq.oferta, " tab--oferta") : "")
       + `<select class="tab tab--orden" id="busq-orden" aria-label="Ordenar resultados">${[["", "Más parecidos"], ["menor", "Menor precio"], ["mayor", "Mayor precio"]].map(([v, t]) => `<option value="${v}"${busq.orden === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
     // Categorías que aparecen en los resultados: con pocas letras ("ca") ayudan a elegir entre Cadenas, Marroquinería…
-    const cats = [...new Set(lista.map(r => r.sub))];
+    const cats = [...new Set(lista.map(r => r.sub).filter(Boolean))];
     const ideas = busq.q.trim() && !busq.oferta && cats.length > 1
       ? `<div class="busq-ideas busq-ideas--cats">${cats.slice(0, 8).map(s => { const r = lista.find(x => x.sub === s); return `<button class="tab" data-line="${r.line.id}" data-sub="${s.id}">${esc(s.nombre)}${cats.some(o => o !== s && o.nombre === s.nombre) ? ` ${esc(r.line.nombre)}` : ""} →</button>`; }).join("")}</div>` : "";
-    $("#vitrina-grid").innerHTML = lista.length ? ideas + lista.map(r => card(r.p, r.line, r.sub, true)).join("")
+    $("#vitrina-grid").innerHTML = lista.length ? (parecidos ? `<p class="busq-parecidos">No encontramos “${esc(busq.q.trim())}” tal cual, pero esto se parece:</p>` : "") + ideas
+        + lista.map(r => r.o ? tarjetaOfertaBuscada(r.o) : card(r.p, r.line, r.sub, true)).join("")
       : `<div class="busq-vacio"><p>No encontramos nada${busq.q.trim() ? ` con “${esc(busq.q.trim())}”` : ""}${busq.oferta ? " en oferta" : ""}. Probá con otra palabra o preguntanos: quizás lo tenemos en el local.</p>
         <a class="btn btn--wa" target="_blank" rel="noopener" href="${waLink(`¡Hola *SP Joyas*! ✨ Estoy buscando: ${busq.q.trim() || "ofertas"}. ¿Tienen algo así?`)}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>Preguntar por WhatsApp</a></div>`;
     $(".vitrina__sheet").scrollTop = keepScroll ? scroll : 0;
@@ -756,10 +802,17 @@
     const p = buscar(el.closest("[data-producto]").dataset.producto);
     if (p) abrirVisor(galeria(p), 0, p.nombre);
   };
-  vit.addEventListener("click", e => { const m = e.target.closest("[data-ver-fotos]"); if (m) verFotosProducto(m); });
+  const verFotosBuscada = el => { const o = OFERTAS[Number(el.dataset.fotoOferta)]; if (o) abrirVisor(fotosOferta(o), 0, o.nombre); };
+  vit.addEventListener("click", e => {
+    const m = e.target.closest("[data-ver-fotos]"), f = e.target.closest("[data-foto-oferta]");
+    if (m) verFotosProducto(m);
+    if (f) verFotosBuscada(f);
+  });
   vit.addEventListener("keydown", e => {
     const m = (e.key === "Enter" || e.key === " ") && e.target.closest("[data-ver-fotos]");
     if (m) { e.preventDefault(); verFotosProducto(m); }
+    const f = (e.key === "Enter" || e.key === " ") && e.target.closest("[data-foto-oferta]");
+    if (f) { e.preventDefault(); verFotosBuscada(f); }
   });
 
   vit.addEventListener("click", e => {
