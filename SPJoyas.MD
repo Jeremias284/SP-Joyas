@@ -76,6 +76,18 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
   foto, detalle y precio; sin foto principal se arma un collage). "Ver qué incluye" abre el detalle del combo.
 - El precio "Antes" es `precio_separado` o, en combos, la suma de los productos si todos tienen precio.
 - El mensaje de WhatsApp de cada oferta incluye la lista de productos.
+- **Enlace con el catálogo:** en el editor de la oferta se elige qué producto(s) están en oferta. Se guarda en `items` como
+  `{ codigo, enlace: true }` (sin nombre, así no cuenta como combo); los productos de combo elegidos del catálogo guardan
+  también su `codigo`. En el catálogo esos productos muestran "✦ En oferta" (con el precio de la oferta) o "✦ En combo", y
+  "Ver la oferta" lleva a la tarjeta. Al ocultar o borrar la oferta, el cartel se va solo. En el panel, las ofertas sin
+  producto dicen "sin enlazar".
+
+### Buscador
+
+- Se abre con la lupa del menú o el campo de la portada; dentro del catálogo está siempre arriba. Busca en todo el catálogo
+  mientras se escribe (`buscarProductos`): nombre, categoría, línea, material, código, descripción y nombre de la oferta;
+  ignora acentos y plurales y conoce sinónimos (`SINONIMOS`: collar → cadena, cartera → marroquinería…).
+- Filtros: línea y "En oferta"; orden por precio. Sin resultados, ofrece preguntar por WhatsApp.
 
 ## Decisiones de diseño
 

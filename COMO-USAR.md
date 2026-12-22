@@ -112,6 +112,9 @@ y el producto aparece al instante en la tienda.
 **Ofertas del día (pueden ser varias):** con la sesión iniciada, bajá hasta la sección de ofertas.
 - **+ Nueva oferta** — crea otra tarjeta: nombre, descripción, precio antes (tachado), precio de la oferta
   y foto. Tocá **Crear oferta**.
+- **¿Qué producto del catálogo está en oferta?** — escribí el nombre, la categoría o el código y tocá el producto
+  en la lista. En el catálogo le aparece el cartel **✦ En oferta** con el precio nuevo. Si la oferta se oculta o se
+  elimina, el cartel desaparece solo. Las ofertas que dicen **"sin enlazar"** todavía no tienen producto elegido.
 - **Combos** (varios productos en una misma oferta) — en **Productos del combo**:
   - escribí en **🔍 Buscar en el catálogo** (ej: "anillo") y elegí el producto: se carga solo con su foto,
     nombre, características y precio;
@@ -139,6 +142,9 @@ productos, en las ofertas y en las fotos de cada producto de un combo.
 La sesión queda abierta en ese navegador hasta que toques **Salir**.
 
 ---
+
+**Buscar un producto rápido:** tocá la lupa 🔍 y escribí el nombre o el código. Con la sesión iniciada, podés
+editarlo ahí mismo, desde los resultados.
 
 ## Copia de seguridad (recomendado: una vez por semana)
 
