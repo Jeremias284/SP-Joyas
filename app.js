@@ -909,11 +909,13 @@
           ${d.conAntes && !enTarjeta ? `<p class="offer__save">Ahorrás ${money(d.antes - o.precio)}</p>` : ""}
         </div>`;
 
+  // Gorras, pilusos y sombreros van en la cabeza: el recorte de la foto muestra la parte de arriba
+  const VA_EN_LA_CABEZA = /\b(gorr[ao]s?|gorrit[ao]s?|pilusos?|sombreros?|viseras?|boinas?)\b/i;
   function tarjetaOferta(o, idx) {
     const d = datosOferta(o);
     const conFotos = d.items.filter(i => i.img);
     // Foto: la principal; si un combo no tiene, un collage con las fotos de sus productos
-    const visual = o.img ? `<div class="offer__img" data-ver-oferta="${idx}" role="button" tabindex="0" aria-label="Ver fotos">${imgTag(o.img, o.nombre)}</div>`
+    const visual = o.img ? `<div class="offer__img${!d.combo && VA_EN_LA_CABEZA.test(o.nombre) ? " offer__img--arriba" : ""}" data-ver-oferta="${idx}" role="button" tabindex="0" aria-label="Ver fotos">${imgTag(o.img, o.nombre)}</div>`
       : conFotos.length ? `<div class="offer__img offer__collage" data-ver-oferta="${idx}" role="button" tabindex="0" aria-label="Ver fotos" data-n="${Math.min(conFotos.length, 4)}">${conFotos.slice(0, 4).map(i => imgTag(i.img, i.nombre)).join("")}</div>`
       : "";
     let incluye = "";
@@ -1021,6 +1023,7 @@
     $("#offer-hint").hidden = !desborda;
     $("#offers-prev").hidden = !desborda || track.scrollLeft < 8;
     $("#offers-next").hidden = !desborda || track.scrollLeft + track.clientWidth > track.scrollWidth - 8;
+    despejarFlecha();
   }
   // Una tarjeta exacta (ancho + separación): al moverse siempre quedan tarjetas enteras
   const pasoTarjeta = () => (track.querySelector(".offer__card")?.offsetWidth || 320) + (parseFloat(getComputedStyle(track).columnGap) || 24);
@@ -1028,6 +1031,15 @@
   $("#offers-next").addEventListener("click", () => track.scrollBy({ left: pasoTarjeta(), behavior: "smooth" }));
   track.addEventListener("scroll", actualizarFlechas, { passive: true });
   window.addEventListener("resize", actualizarFlechas);
+  // El botón flotante de WhatsApp se esconde mientras pasa por arriba de la flecha de las ofertas
+  // (cada tarjeta ya tiene su propio botón de WhatsApp a la vista)
+  const flotante = $(".wa-float");
+  function despejarFlecha() {
+    const a = $("#offers-next").getBoundingClientRect(), b = flotante.getBoundingClientRect(), m = 10;
+    flotante.classList.toggle("is-tapando", a.width > 0 && a.right > b.left - m && a.left < b.right + m && a.bottom > b.top - m && a.top < b.bottom + m);
+  }
+  window.addEventListener("scroll", despejarFlecha, { passive: true });
+  window.addEventListener("resize", despejarFlecha);
 
   await cargarOfertas();
   renderOfertas();

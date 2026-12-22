@@ -110,6 +110,9 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
 - Carrusel de ofertas: **nunca muestra tarjetas cortadas**. Se ven 3 enteras en compu, 2 en tablet y 1 en celular;
   cada flecha avanza una tarjeta exacta y las flechas van afuera, en los márgenes. El sello no puede asomarse
   por el borde: si se cambia el tamaño del sello, revisar `--gap` y `--pad` en `.offers__track`.
+- Ofertas de gorras, pilusos y sombreros (por el nombre, `VA_EN_LA_CABEZA`): la foto se recorta desde arriba para que se vea la prenda.
+- El botón flotante de WhatsApp se esconde mientras pasa por arriba de la flecha de las ofertas (`despejarFlecha`).
+- Vista previa al compartir el link: etiquetas `og:` de `index.html` e imagen `fotos/compartir.jpg` (1200 × 630).
 - Se oculta el cartel "Powered by Netlify" (`#nl-badge-frame { display: none !important; }`).
 - Favicon e íconos con el logo de SP Joyas (`favicon.ico` y `fotos/*.png`).
 
