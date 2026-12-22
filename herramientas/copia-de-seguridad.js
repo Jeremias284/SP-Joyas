@@ -106,7 +106,11 @@ const csv = v => {
 
   /* 5. Fotos subidas desde el panel (las del catálogo original ya están en el proyecto, en fotos/) */
   const prefijo = `${URL_SB}/storage/v1/object/public/productos/`;
-  const urls = [...new Set([...productos.map(p => p.img), ...ofertas.map(o => o.img)].filter(u => u && u.startsWith(prefijo)))];
+  // Portadas, galerías (fotos, videos y sus miniaturas), fotos de ofertas y de los productos de cada combo
+  const deGaleria = p => (Array.isArray(p.media) ? p.media : []).flatMap(m => [m && m.url, m && m.poster]);
+  const deCombo = o => (Array.isArray(o.items) ? o.items : []).map(i => i && i.img);
+  const urls = [...new Set([...productos.flatMap(p => [p.img, ...deGaleria(p)]), ...ofertas.flatMap(o => [o.img, ...deCombo(o)])]
+    .filter(u => u && u.startsWith(prefijo)))];
   let ok = 0;
   const fallas = [];
   for (const u of urls) {
@@ -120,7 +124,7 @@ const csv = v => {
       ok++;
     } catch (e) { fallas.push(`${rel} (${e.message})`); }
   }
-  console.log(`  ✔ ${ok} foto${ok === 1 ? "" : "s"} subida${ok === 1 ? "" : "s"} desde el panel.`);
+  console.log(`  ✔ ${ok} archivo${ok === 1 ? "" : "s"} (fotos y videos) subido${ok === 1 ? "" : "s"} desde el panel.`);
   if (fallas.length) console.log(`  ⚠ No se pudieron descargar ${fallas.length}: ${fallas.join(", ")}`);
 
   fs.writeFileSync(path.join(destino, "LEEME.txt"),
@@ -129,7 +133,7 @@ const csv = v => {
 productos.json   Todos los productos tal como están en Supabase.
 productos.csv    Lo mismo, para abrir con Excel.
 ofertas.json     Las ofertas del día.
-fotos/           Fotos subidas desde el panel (misma carpeta que en Supabase).
+fotos/           Fotos y videos subidos desde el panel (misma carpeta que en Supabase).
 
 Las fotos del catálogo original no se copian acá: están en la carpeta fotos/ del proyecto (y en GitHub).
 Para restaurar algo, pedile ayuda a quien mantiene la página: con estos archivos se puede volver a cargar.

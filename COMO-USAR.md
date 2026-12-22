@@ -87,7 +87,13 @@ supabase: {
 2. Aparece abajo la barra **✎ Modo administrador**. Tocá **Catálogo** o abrí cualquier categoría.
 3. En cada producto podés cambiar:
    - **Nombre**.
-   - **Foto**: tocá **📷 Cambiar foto** y elegí una del celular o la PC. Se achica sola antes de subirse.
+   - **Fotos y videos** (hasta 10 por producto): tocá **+ Foto o video** y elegí uno o varios del celular o la PC.
+     - La **primera** es la portada (la que se ve en la tarjeta). Tocá **★** en otra para hacerla portada.
+     - **✕** la quita. Al guardar, el archivo se borra de Supabase.
+     - Las fotos se achican solas. Los **videos** se suben tal cual: **hasta 30 MB** (unos 30 segundos).
+       Videos cortos cargan más rápido para el cliente y gastan menos del plan gratis de Supabase.
+     - En iPhone, para que los videos se vean en todos los celulares y compus: Ajustes → Cámara → Formatos →
+       **Más compatible**.
    - **Visible en la tienda**: destildalo para **ocultar** un producto por un tiempo (por ejemplo, sin mercadería).
      Los clientes dejan de verlo; vos lo seguís viendo con el cartel rojo "Oculto" y lo podés volver a mostrar.
    - **🗑 Eliminar**: lo borra **definitivamente** (pide confirmación y no se puede deshacer).
@@ -123,6 +129,11 @@ y el producto aparece al instante en la tienda.
 Los clientes ven las tarjetas una al lado de la otra: en el celular las deslizan con el dedo y en la compu
 con las flechas. Si no queda ninguna oferta, la sección se oculta sola.
 
+**Qué ve el cliente al tocar una foto:** se abre a pantalla completa. Puede hacer zoom (pellizcando con dos
+dedos, tocando dos veces o con la ruedita del mouse), pasar a la siguiente foto o video deslizando o con las
+miniaturas de abajo, y cerrar con ✕, deslizando hacia abajo o con el botón "atrás" del celular. Funciona en los
+productos, en las ofertas y en las fotos de cada producto de un combo.
+
 > Fotos de iPhone (HEIC): desde el mismo iPhone se suben bien. Desde una PC con Windows, pasalas antes a JPG.
 
 La sesión queda abierta en ese navegador hasta que toques **Salir**.
@@ -142,7 +153,7 @@ Crea `copias-de-seguridad/AAAA-MM-DD_HH-MM/` con:
 
 - `productos.csv` — todos los productos, para abrir con Excel.
 - `productos.json` y `ofertas.json` — los datos completos, para poder restaurarlos.
-- `fotos/` — las fotos subidas desde el panel.
+- `fotos/` — las fotos y videos subidos desde el panel.
 
 Esa carpeta queda solo en tu PC (no se sube a GitHub). Conviene copiarla también a Drive o a un pendrive.
 

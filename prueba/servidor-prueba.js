@@ -50,10 +50,12 @@ for (const l of ctx.c) for (const s of l.subcategorias) for (const p of s.produc
   orden += 10;
   db.set(p.codigo, {
     codigo: p.codigo, linea: l.id, categoria: s.nombre, material: p.material || null, nombre: p.nombre,
-    precio: p.precio ?? null, stock: p.stock ?? null, descripcion: p.desc, img: p.img || null, orden, activo: true
+    precio: p.precio ?? null, stock: p.stock ?? null, descripcion: p.desc, img: p.img || null, media: [], orden, activo: true
   });
 }
-const fotos = new Map(); // ruta → Buffer
+const fotos = new Map(); // ruta → { b: Buffer, tipo }
+// Mismos tipos y tamaño máximo que el espacio "productos" de setup.sql
+const TIPOS_OK = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime", "video/webm"];
 let oferta = { nombre: ctx.o.nombre, descripcion: ctx.o.descripcion, incluye: [...ctx.o.incluye],
   precio_separado: ctx.o.precioSeparado ?? null, precio: ctx.o.precioCombo ?? null, img: ctx.o.img || null };
 
@@ -85,7 +87,7 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=
 const PUBLICOS = { "/": "index.html", "/index.html": "index.html", "/styles.css": "styles.css", "/app.js": "app.js", "/productos.js": "productos.js" };
 
 // Mismas reglas que supabase/setup.sql
-const EDITABLES = ["linea", "categoria", "material", "nombre", "precio", "stock", "descripcion", "img", "orden", "activo"];
+const EDITABLES = ["linea", "categoria", "material", "nombre", "precio", "stock", "descripcion", "img", "media", "orden", "activo"];
 function validar(b) {
   const entero = v => v === null || (Number.isInteger(v) && v >= 0);
   if ("precio" in b && !entero(b.precio)) return "violates check constraint (precio)";
@@ -93,6 +95,7 @@ function validar(b) {
   if ("descripcion" in b && !(String(b.descripcion ?? "").trim().length >= 1 && String(b.descripcion).length <= 400)) return "violates check constraint (descripcion)";
   if ("nombre" in b && b.nombre !== null && !(String(b.nombre).trim().length >= 1 && String(b.nombre).length <= 120)) return "violates check constraint (nombre)";
   if ("linea" in b && !["mujer", "hombre", "unisex"].includes(b.linea)) return "violates check constraint (linea)";
+  if ("media" in b && (!Array.isArray(b.media) || b.media.length > 10)) return "violates check constraint productos_media_lista";
   return null;
 }
 
@@ -101,10 +104,17 @@ http.createServer(async (req, res) => {
 
   /* --- Fotos subidas (públicas) --- */
   if (u.pathname.startsWith("/storage/v1/object/public/productos/") && req.method === "GET") {
-    const b = fotos.get(decodeURIComponent(u.pathname.slice("/storage/v1/object/public/productos/".length)));
-    if (!b) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { "Content-Type": "image/jpeg" });
-    return res.end(b);
+    const f = fotos.get(decodeURIComponent(u.pathname.slice("/storage/v1/object/public/productos/".length)));
+    if (!f) { res.writeHead(404); return res.end(); }
+    // Pedidos por partes (los usa el reproductor de video para adelantar)
+    const rango = /bytes=(\d*)-(\d*)/.exec(req.headers.range || "");
+    if (rango) {
+      const ini = rango[1] ? Number(rango[1]) : 0, fin = rango[2] ? Math.min(Number(rango[2]), f.b.length - 1) : f.b.length - 1;
+      res.writeHead(206, { "Content-Type": f.tipo, "Accept-Ranges": "bytes", "Content-Range": `bytes ${ini}-${fin}/${f.b.length}`, "Content-Length": fin - ini + 1 });
+      return res.end(f.b.subarray(ini, fin + 1));
+    }
+    res.writeHead(200, { "Content-Type": f.tipo, "Accept-Ranges": "bytes", "Content-Length": f.b.length });
+    return res.end(f.b);
   }
 
   /* --- Simulación de Supabase --- */
@@ -136,7 +146,7 @@ http.createServer(async (req, res) => {
       const err = validar(b) || (!b.codigo ? "null value in column codigo" : null) || (!("descripcion" in b) ? "violates check constraint (descripcion)" : null);
       if (err) return json(res, 400, { message: err });
       if (db.has(b.codigo)) return json(res, 409, { message: "duplicate key value violates unique constraint" });
-      const fila = { material: null, nombre: null, precio: null, stock: null, img: null, orden: null, activo: true, ...b };
+      const fila = { material: null, nombre: null, precio: null, stock: null, img: null, media: [], orden: null, activo: true, ...b };
       db.set(b.codigo, fila);
       console.log(`✔ Creado ${b.codigo}: ${b.nombre}`);
       return json(res, 201, [fila]);
@@ -211,9 +221,11 @@ http.createServer(async (req, res) => {
       if (!esAdmin(req)) return json(res, 403, { message: "new row violates row-level security policy" });
       const ruta = decodeURIComponent(u.pathname.slice("/storage/v1/object/productos/".length));
       const b = await leerBytes(req);
-      if (b.length > 5242880) return json(res, 413, { message: "The object exceeded the maximum allowed size" });
-      fotos.set(ruta, b);
-      console.log(`✔ Foto subida ${ruta} (${Math.round(b.length / 1024)} KB)`);
+      const tipo = (req.headers["content-type"] || "").split(";")[0];
+      if (!TIPOS_OK.includes(tipo)) return json(res, 400, { message: `mime type ${tipo} is not supported` });
+      if (b.length > 52428800) return json(res, 413, { message: "The object exceeded the maximum allowed size" });
+      fotos.set(ruta, { b, tipo });
+      console.log(`✔ Archivo subido ${ruta} (${tipo}, ${Math.round(b.length / 1024)} KB)`);
       return json(res, 200, { Key: "productos/" + ruta });
     }
     return json(res, 404, { message: "not found" });

@@ -61,7 +61,8 @@
       if (!s) l.subcategorias.push(s = { id, nombre: f.categoria, productos: [] });
       s.productos.push({
         codigo: f.codigo, nombre: f.nombre || f.codigo, desc: f.descripcion, precio: f.precio,
-        stock: f.stock, img: f.img, material: f.material, orden: f.orden, activo: f.activo !== false
+        stock: f.stock, img: f.img, material: f.material, orden: f.orden, activo: f.activo !== false,
+        media: Array.isArray(f.media) ? f.media : []
       });
     }
     lineas.forEach(l => l.subcategorias.sort((a, b) => natural(a.nombre, b.nombre)));
@@ -112,6 +113,225 @@
     ? `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" onerror="this.outerHTML='${PH.replace(/"/g, "&quot;")}'">`
     : PH;
   const firstImg = sub => (sub.productos.find(p => p.img) || {}).img;
+
+  // Galería de un producto: lista de { tipo: "foto" | "video", url, poster }. La primera es la portada.
+  // Productos viejos (sin galería) usan su única foto.
+  const galeria = p => (Array.isArray(p.media) && p.media.length ? p.media : p.img ? [{ tipo: "foto", url: p.img }] : [])
+    .filter(m => m && m.url);
+  // Imagen de portada para la tarjeta: la foto del primer elemento (o la miniatura si es un video)
+  const portadaDe = lista => {
+    const m = lista[0];
+    if (!m) return null;
+    return (m.tipo === "video" ? m.poster : m.url) || (lista.find(x => x.tipo === "foto") || {}).url || null;
+  };
+
+  /* ---------- Visor de fotos y videos: zoom (pellizcar, doble toque, ruedita) y deslizar ---------- */
+  const visor = $("#visor"), vStage = $("#visor-stage"), vTrack = $("#visor-track");
+  let vItems = [], vIdx = 0, vTitulo = "";
+  const Z = { s: 1, x: 0, y: 0 }; // zoom de la foto actual: escala y desplazamiento
+  const ZOOM_MAX = 4, ZOOM_DOBLE = 2.5;
+  const vSlide = () => vTrack.children[vIdx];
+  const vZoomEl = () => vSlide()?.querySelector(".visor__zoom");
+  const vEsFoto = () => vItems[vIdx]?.tipo !== "video";
+
+  function abrirVisor(items, inicio = 0, titulo = "") {
+    vItems = items.filter(m => m && m.url);
+    if (!vItems.length) return;
+    vTitulo = titulo;
+    vTrack.innerHTML = vItems.map(m => `<div class="visor__slide">${m.tipo === "video"
+      ? `<video src="${esc(m.url)}"${m.poster ? ` poster="${esc(m.poster)}"` : ""} controls playsinline preload="metadata"></video>`
+      : `<div class="visor__zoom"><img src="${esc(m.url)}" alt="${esc(m.titulo || titulo)}" draggable="false"></div>`}</div>`).join("");
+    $("#visor-thumbs").innerHTML = vItems.length > 1 ? vItems.map((m, i) => {
+      const src = m.tipo === "video" ? m.poster : m.url;
+      return `<button type="button" data-i="${i}" aria-label="Ver ${m.tipo === "video" ? "video" : "foto"} ${i + 1}">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ""}${m.tipo === "video" ? `<svg class="visor__play" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"/></svg>` : ""}</button>`;
+    }).join("") : "";
+    visor.classList.toggle("is-uno", vItems.length === 1);
+    document.documentElement.classList.add("visor-abierto");
+    if (!visor.open) {
+      visor.showModal();
+      history.pushState({ ...(history.state || {}), visor: true }, ""); // el botón "atrás" del celular cierra el visor
+    }
+    irA(inicio, false);
+    $("#visor-close").focus({ preventScroll: true });
+  }
+
+  function irA(i, animar = true) {
+    if (vZoomEl()) { Z.s = 1; Z.x = 0; Z.y = 0; aplicarZoom(false); }
+    vTrack.querySelectorAll("video").forEach(v => v.pause());
+    vIdx = Math.max(0, Math.min(vItems.length - 1, i));
+    vTrack.style.transition = animar ? "transform .32s cubic-bezier(.2,.8,.2,1)" : "none";
+    vTrack.style.transform = `translateX(${-vIdx * 100}%)`;
+    const m = vItems[vIdx];
+    $("#visor-title").textContent = m.titulo || vTitulo;
+    $("#visor-count").textContent = vItems.length > 1 ? `${vIdx + 1} / ${vItems.length}` : "";
+    $("#visor-prev").hidden = vIdx === 0;
+    $("#visor-next").hidden = vIdx === vItems.length - 1;
+    $("#visor-hint").hidden = !vEsFoto();
+    $("#visor-thumbs").querySelectorAll("button").forEach((b, n) => b.classList.toggle("is-active", n === vIdx));
+    $("#visor-thumbs").querySelector(".is-active")?.scrollIntoView({ block: "nearest", inline: "center" });
+  }
+
+  // Si se recargó la página con el visor abierto, esa marca del historial ya no sirve
+  if (history.state && history.state.visor) { const { visor: _, ...resto } = history.state; history.replaceState(resto, ""); }
+  let vCierraAtras = false;
+  function cerrarVisor(desdeAtras = false) {
+    if (!visor.open) return;
+    vCierraAtras = desdeAtras;
+    visor.close();
+  }
+  // Al cerrar (✕, Esc, deslizar o tocar afuera) se saca la entrada del historial que agregó el visor
+  visor.addEventListener("close", () => {
+    vTrack.querySelectorAll("video").forEach(v => v.pause());
+    vTrack.innerHTML = ""; // corta la descarga de videos
+    vStage.style.transform = visor.style.background = "";
+    document.documentElement.classList.remove("visor-abierto");
+    if (!vCierraAtras && history.state && history.state.visor) history.back();
+    vCierraAtras = false;
+  });
+
+  // Posición y tamaño reales de la foto dentro de su espacio (object-fit: contain)
+  function medidasFoto() {
+    const el = vZoomEl(), img = el?.querySelector("img");
+    if (!el || !img) return null;
+    const W = el.clientWidth, H = el.clientHeight;
+    const r = img.naturalWidth ? Math.min(W / img.naturalWidth, H / img.naturalHeight) : 1;
+    const iw = img.naturalWidth ? img.naturalWidth * r : W, ih = img.naturalWidth ? img.naturalHeight * r : H;
+    return { W, H, iw, ih, ox: (W - iw) / 2, oy: (H - ih) / 2 };
+  }
+  // Que la foto agrandada nunca se vaya de la pantalla (y quede centrada si es más chica)
+  function limitarZoom() {
+    const m = medidasFoto();
+    if (!m) return;
+    const eje = (t, tam, cont, off) => Z.s * tam <= cont
+      ? (cont - Z.s * tam) / 2 - Z.s * off
+      : Math.min(-Z.s * off, Math.max(cont - Z.s * (off + tam), t));
+    Z.x = eje(Z.x, m.iw, m.W, m.ox);
+    Z.y = eje(Z.y, m.ih, m.H, m.oy);
+  }
+  function aplicarZoom(animar) {
+    const el = vZoomEl();
+    if (!el) return;
+    el.style.transition = animar ? "transform .25s ease" : "none";
+    el.style.transform = `translate(${Z.x}px, ${Z.y}px) scale(${Z.s})`;
+    visor.classList.toggle("is-zoom", Z.s > 1.01);
+  }
+  // Agranda o achica manteniendo quieto el punto (px, py) que está bajo el dedo o el mouse
+  function zoomEn(px, py, s, animar) {
+    s = Math.max(1, Math.min(ZOOM_MAX, s));
+    const lx = (px - Z.x) / Z.s, ly = (py - Z.y) / Z.s;
+    Z.s = s; Z.x = px - lx * s; Z.y = py - ly * s;
+    limitarZoom();
+    aplicarZoom(animar);
+  }
+  const puntoEn = (e, el) => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+
+  // Gestos con el dedo o el mouse
+  const punteros = new Map();
+  let gesto = null, ultimoToque = null;
+  vStage.addEventListener("pointerdown", e => {
+    if (e.target.closest("video, .visor__arrow") || e.button > 0) return; // los controles del video y las flechas funcionan normal
+    punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { vStage.setPointerCapture(e.pointerId); } catch { /* algunos navegadores no lo permiten: el gesto sigue igual */ }
+    const el = vZoomEl();
+    if (punteros.size === 2 && el && vEsFoto()) {
+      const [a, b] = [...punteros.values()];
+      const r = el.getBoundingClientRect();
+      vTrack.style.transition = "transform .2s"; vTrack.style.transform = `translateX(${-vIdx * 100}%)`;
+      gesto = { tipo: "pellizco", d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: Z.s, x0: Z.x, y0: Z.y,
+        mx: (a.x + b.x) / 2 - r.left, my: (a.y + b.y) / 2 - r.top };
+    } else if (punteros.size === 1) {
+      gesto = { tipo: Z.s > 1.01 ? "mover" : "deslizar", x0: e.clientX, y0: e.clientY, zx: Z.x, zy: Z.y, t0: performance.now(), dir: null, sobreFoto: e.target.tagName === "IMG" };
+    }
+  });
+  vStage.addEventListener("pointermove", e => {
+    if (!punteros.has(e.pointerId) || !gesto) return;
+    punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const el = vZoomEl();
+    if (gesto.tipo === "pellizco" && punteros.size === 2 && el) {
+      const [a, b] = [...punteros.values()];
+      const r = el.getBoundingClientRect();
+      const s = Math.max(1, Math.min(ZOOM_MAX, gesto.s0 * Math.hypot(a.x - b.x, a.y - b.y) / gesto.d0));
+      const mx = (a.x + b.x) / 2 - r.left, my = (a.y + b.y) / 2 - r.top;
+      const lx = (gesto.mx - gesto.x0) / gesto.s0, ly = (gesto.my - gesto.y0) / gesto.s0;
+      Z.s = s; Z.x = mx - lx * s; Z.y = my - ly * s;
+      limitarZoom(); aplicarZoom(false);
+      return;
+    }
+    const dx = e.clientX - gesto.x0, dy = e.clientY - gesto.y0;
+    if (gesto.tipo === "mover") {
+      Z.x = gesto.zx + dx; Z.y = gesto.zy + dy;
+      limitarZoom(); aplicarZoom(false);
+    } else if (gesto.tipo === "deslizar") {
+      if (!gesto.dir && Math.hypot(dx, dy) > 8) gesto.dir = Math.abs(dx) > Math.abs(dy) ? "h" : "v";
+      if (gesto.dir === "h") {
+        const borde = (vIdx === 0 && dx > 0) || (vIdx === vItems.length - 1 && dx < 0);
+        vTrack.style.transition = "none";
+        vTrack.style.transform = `translateX(calc(${-vIdx * 100}% + ${borde ? dx * .3 : dx}px))`;
+      } else if (gesto.dir === "v" && dy > 0) { // deslizar hacia abajo cierra
+        vStage.style.transition = "none";
+        vStage.style.transform = `translateY(${dy}px)`;
+        visor.style.background = `rgba(6, 12, 30, ${Math.max(.3, .96 - dy / 500)})`;
+      }
+    }
+  });
+  function soltar(e) {
+    if (!punteros.has(e.pointerId)) return;
+    punteros.delete(e.pointerId);
+    if (!gesto) return;
+    if (gesto.tipo === "pellizco") {
+      if (Z.s < 1.05) { Z.s = 1; Z.x = 0; Z.y = 0; aplicarZoom(true); }
+      const resto = [...punteros.values()][0];
+      gesto = resto ? { tipo: Z.s > 1.01 ? "mover" : "deslizar", x0: resto.x, y0: resto.y, zx: Z.x, zy: Z.y, t0: 0, dir: "x" } : null;
+      return;
+    }
+    const dx = e.clientX - gesto.x0, dy = e.clientY - gesto.y0, dt = performance.now() - gesto.t0;
+    const fue = gesto;
+    gesto = null;
+    if (e.type === "pointercancel") { irA(vIdx); vStage.style.transform = visor.style.background = ""; return; }
+    if (fue.tipo === "deslizar" && fue.dir === "h") {
+      const ancho = vStage.clientWidth;
+      const paso = Math.abs(dx) > ancho * .18 || (Math.abs(dx) > 30 && dt < 260) ? (dx < 0 ? 1 : -1) : 0;
+      return irA(vIdx + paso);
+    }
+    if (fue.tipo === "deslizar" && fue.dir === "v") {
+      if (dy > 110) return cerrarVisor();
+      vStage.style.transition = "transform .25s ease"; vStage.style.transform = ""; visor.style.background = "";
+      return;
+    }
+    // Toque (sin moverse): doble toque = zoom; un toque fuera de la foto = cerrar
+    if (Math.hypot(dx, dy) < 10 && dt < 350 && fue.dir !== "x") {
+      const ahora = performance.now();
+      const el = vZoomEl();
+      if (ultimoToque && ahora - ultimoToque.t < 320 && Math.hypot(e.clientX - ultimoToque.x, e.clientY - ultimoToque.y) < 40 && el) {
+        ultimoToque = null;
+        if (Z.s > 1.01) { Z.s = 1; Z.x = 0; Z.y = 0; aplicarZoom(true); visor.classList.remove("is-zoom"); }
+        else { const p = puntoEn(e, el); zoomEn(p.x, p.y, ZOOM_DOBLE, true); }
+        return;
+      }
+      ultimoToque = { t: ahora, x: e.clientX, y: e.clientY };
+      if (!fue.sobreFoto && Z.s <= 1.01 && !e.target.closest("video")) cerrarVisor();
+    }
+  }
+  vStage.addEventListener("pointerup", soltar);
+  vStage.addEventListener("pointercancel", soltar);
+  // Ruedita del mouse (o pellizco del touchpad): zoom donde está el puntero
+  vStage.addEventListener("wheel", e => {
+    const el = vZoomEl();
+    if (!el || !vEsFoto()) return;
+    e.preventDefault();
+    const p = puntoEn(e, el);
+    zoomEn(p.x, p.y, Z.s * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0018)), false);
+  }, { passive: false });
+  $("#visor-prev").addEventListener("click", () => irA(vIdx - 1));
+  $("#visor-next").addEventListener("click", () => irA(vIdx + 1));
+  $("#visor-close").addEventListener("click", () => cerrarVisor());
+  $("#visor-thumbs").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) irA(Number(b.dataset.i)); });
+  visor.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") irA(vIdx - 1);
+    if (e.key === "ArrowRight") irA(vIdx + 1);
+  });
+  window.addEventListener("resize", () => { if (visor.open && Z.s > 1) { Z.s = 1; Z.x = 0; Z.y = 0; aplicarZoom(false); } });
+  vTrack.addEventListener("load", e => { if (e.target.tagName === "IMG" && Z.s > 1) { limitarZoom(); aplicarZoom(false); } }, true);
   const tienePrecio = p => typeof p.precio === "number";
   const precioTxt = p => tienePrecio(p) ? money(p.precio) : "Consultar precio";
   // "desde $X" o "precio a consultar" si ningún producto tiene precio cargado
@@ -205,6 +425,30 @@
     return `<span class="stock stock--ok">${p.stock} disponibles</span>`;
   }
 
+  // Insignia sobre la foto: cuántas fotos tiene y si tiene video (así se nota que hay más para ver)
+  function insigniaGaleria(p) {
+    const g = galeria(p);
+    const videos = g.filter(m => m.tipo === "video").length, fotos = g.length - videos;
+    if (g.length < 2 && !videos) return "";
+    return `<span class="product__mas">${fotos ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam"/></svg>${fotos}` : ""}${videos ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"/></svg>${videos > 1 ? videos : "Video"}` : ""}</span>`;
+  }
+  // Panel: miniaturas de la galería con "hacer portada" y "quitar", y el botón para sumar fotos o videos
+  const MAX_MEDIA = 10;
+  function galeriaEdicionHTML(p) {
+    const g = galeria(p);
+    return g.map((m, i) => {
+      const src = m.tipo === "video" ? m.poster : m.url;
+      return `<div class="gal__it${i === 0 ? " is-portada" : ""}">
+          ${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : `<span class="gal__sin">Video</span>`}
+          ${m.tipo === "video" ? `<svg class="gal__play" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-play"/></svg>` : ""}
+          ${i === 0 ? `<span class="gal__tag">Portada</span>` : `<button type="button" class="gal__btn gal__btn--portada" data-gal-portada="${i}" title="Usar como portada">★</button>`}
+          <button type="button" class="gal__btn gal__btn--quitar" data-gal-quitar="${i}" title="Quitar">✕</button>
+        </div>`;
+    }).join("") + (g.length < MAX_MEDIA ? `
+        <label class="gal__add"><input type="file" accept="image/*,video/mp4,video/quicktime,video/webm,.mov" multiple data-media hidden>
+          <b>+</b><small>Foto o video</small></label>` : "");
+  }
+
   const card = (p, line, sub) => {
     const admin = modoAdmin;
     const out = sinStock(p);
@@ -240,8 +484,11 @@
               ${catalogoEnBase ? `
               <label class="adm__f adm__f--full"><span>Nombre</span>
                 <input type="text" maxlength="120" data-field="nombre" value="${esc(p.nombre)}"></label>
+              <div class="adm__f adm__f--full adm__galeria">
+                <span>Fotos y videos <small>· la primera es la portada</small></span>
+                <div class="gal" data-gal>${galeriaEdicionHTML(p)}</div>
+              </div>
               <div class="adm__f adm__f--full adm__foto">
-                <label class="adm__btn"><input type="file" accept="image/*" data-foto hidden>📷 Cambiar foto</label>
                 <label class="adm__check"><input type="checkbox" data-field="activo" ${p.activo !== false ? "checked" : ""}> Visible en la tienda</label>
                 <button type="button" class="adm__del" data-eliminar>🗑 Eliminar</button>
               </div>` : ""}
@@ -258,9 +505,10 @@
             </div>`;
 
     return `
-        <article class="product${out ? " product--out" : ""}${p.activo === false ? " product--oculto" : ""}${admin && pendientes[p.codigo] ? " is-dirty" : ""}">
-          <div class="product__media">
+        <article class="product${out ? " product--out" : ""}${p.activo === false ? " product--oculto" : ""}${admin && pendientes[p.codigo] ? " is-dirty" : ""}" data-producto="${esc(p.codigo)}">
+          <div class="product__media"${galeria(p).length ? ` data-ver-fotos role="button" tabindex="0" aria-label="Ver fotos de ${esc(p.nombre)}"` : ""}>
             ${imgTag(p.img, p.nombre)}
+            ${insigniaGaleria(p)}
             ${p.activo === false ? `<span class="product__oculto">Oculto</span>` : ""}
             ${p.tag && !out ? `<span class="product__tag">${esc(p.tag)}</span>` : ""}
             ${stockBadge(p)}
@@ -337,14 +585,29 @@
     if (history.state && history.state.vitrina) history.back();
     else hideVitrina();
   }
-  window.addEventListener("popstate", () => { if (!vit.hidden) hideVitrina(); });
+  window.addEventListener("popstate", () => {
+    if (visor.open) return cerrarVisor(true);           // "atrás" con el visor abierto: cierra solo el visor
+    if (history.state && history.state.vitrina) return; // volvió del visor a la vitrina: sigue abierta
+    if (!vit.hidden) hideVitrina();
+  });
+
+  // Tocar la foto de un producto abre el visor con todas sus fotos y videos
+  const verFotosProducto = el => {
+    const p = buscar(el.closest("[data-producto]").dataset.producto);
+    if (p) abrirVisor(galeria(p), 0, p.nombre);
+  };
+  vit.addEventListener("click", e => { const m = e.target.closest("[data-ver-fotos]"); if (m) verFotosProducto(m); });
+  vit.addEventListener("keydown", e => {
+    const m = (e.key === "Enter" || e.key === " ") && e.target.closest("[data-ver-fotos]");
+    if (m) { e.preventDefault(); verFotosProducto(m); }
+  });
 
   vit.addEventListener("click", e => {
     if (e.target.closest("[data-close]")) return closeVitrina();
     const t = e.target.closest(".tab, .vitrina__line");
     if (t) renderVitrina(t.dataset.line, t.dataset.sub);
   });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !vit.hidden && !$("#admin-login").open && !$("#nuevo-dlg").open) closeVitrina(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !vit.hidden && !$("#admin-login").open && !$("#nuevo-dlg").open && !visor.open) closeVitrina(); });
 
   /* ---------- Ofertas del día ---------- */
   // Se leen de Supabase (tabla "ofertas", pueden ser varias). Si todavía no existe,
@@ -410,8 +673,8 @@
     const d = datosOferta(o);
     const conFotos = d.items.filter(i => i.img);
     // Foto: la principal; si un combo no tiene, un collage con las fotos de sus productos
-    const visual = o.img ? `<div class="offer__img">${imgTag(o.img, o.nombre)}</div>`
-      : conFotos.length ? `<div class="offer__img offer__collage" data-n="${Math.min(conFotos.length, 4)}">${conFotos.slice(0, 4).map(i => imgTag(i.img, i.nombre)).join("")}</div>`
+    const visual = o.img ? `<div class="offer__img" data-ver-oferta="${idx}" role="button" tabindex="0" aria-label="Ver fotos">${imgTag(o.img, o.nombre)}</div>`
+      : conFotos.length ? `<div class="offer__img offer__collage" data-ver-oferta="${idx}" role="button" tabindex="0" aria-label="Ver fotos" data-n="${Math.min(conFotos.length, 4)}">${conFotos.slice(0, 4).map(i => imgTag(i.img, i.nombre)).join("")}</div>`
       : "";
     let incluye = "";
     if (d.combo) {
@@ -446,14 +709,22 @@
   }
 
   // Detalle de un combo: cada producto con su foto, características y precio suelto
+  // Fotos de una oferta para el visor: la principal y la de cada producto del combo (con su nombre)
+  const fotosOferta = o => {
+    const vistas = new Set();
+    return [o.img && { tipo: "foto", url: o.img, titulo: o.nombre }, ...itemsDe(o).map(i => i.img && { tipo: "foto", url: i.img, titulo: i.nombre })]
+      .filter(m => m && !vistas.has(m.url) && vistas.add(m.url));
+  };
   const comboDlg = $("#combo-dlg");
+  let comboActual = null;
   function abrirCombo(o) {
     const d = datosOferta(o);
+    comboActual = o;
     $("#cd-title").textContent = o.nombre;
     $("#cd-lead").textContent = o.descripcion;
     $("#cd-items").innerHTML = d.items.map(i => `
       <li class="cd-item">
-        <div class="cd-item__img">${i.img ? imgTag(i.img, i.nombre) : "<b>✦</b>"}</div>
+        <div class="cd-item__img"${i.img ? ` data-ver-item="${esc(i.img)}" role="button" tabindex="0" aria-label="Ver foto de ${esc(i.nombre)}"` : ""}>${i.img ? imgTag(i.img, i.nombre) : "<b>✦</b>"}</div>
         <div class="cd-item__txt">
           <strong>${esc(i.nombre)}</strong>
           ${i.detalle ? `<span>${esc(i.detalle)}</span>` : ""}
@@ -465,10 +736,24 @@
     comboDlg.showModal();
   }
   $("#cd-close").addEventListener("click", () => comboDlg.close());
-  comboDlg.addEventListener("click", e => { if (e.target === comboDlg) comboDlg.close(); }); // tocar afuera cierra
+  comboDlg.addEventListener("click", e => {
+    if (e.target === comboDlg) return comboDlg.close(); // tocar afuera cierra
+    const f = e.target.closest("[data-ver-item]");
+    if (f && comboActual) {
+      const fotos = fotosOferta({ ...comboActual, img: null });
+      abrirVisor(fotos, Math.max(0, fotos.findIndex(m => m.url === f.dataset.verItem)), comboActual.nombre);
+    }
+  });
+  const verFotosOferta = el => { const o = OFERTAS[Number(el.dataset.verOferta)]; if (o) abrirVisor(fotosOferta(o), 0, o.nombre); };
   $("#offers-track").addEventListener("click", e => {
     const b = e.target.closest("[data-ver-combo]");
-    if (b) abrirCombo(OFERTAS[Number(b.dataset.verCombo)]);
+    if (b) return abrirCombo(OFERTAS[Number(b.dataset.verCombo)]);
+    const v = e.target.closest("[data-ver-oferta]");
+    if (v) verFotosOferta(v);
+  });
+  $("#offers-track").addEventListener("keydown", e => {
+    const v = (e.key === "Enter" || e.key === " ") && e.target.closest("[data-ver-oferta]");
+    if (v) { e.preventDefault(); verFotosOferta(v); }
   });
 
   function renderOfertas() {
@@ -719,48 +1004,124 @@
     c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
     return new Promise((ok, mal) => c.toBlob(b => b ? ok(b) : mal(new Error("No se pudo procesar la foto.")), "image/jpeg", 0.82));
   }
-  async function subirFoto(file, carpeta, codigo) {
+  // Sube un archivo al espacio "productos" de Supabase y devuelve su dirección pública
+  let rutaN = 0;
+  async function subirArchivo(blob, carpeta, codigo, ext, tipo) {
     const t = await token();
     if (!t) throw new Error("Tu sesión venció. Volvé a ingresar.");
-    const blob = await prepararFoto(file);
-    const ruta = `${carpeta}/${codigo.toLowerCase()}-${Date.now()}.jpg`;
+    const ruta = `${carpeta}/${codigo.toLowerCase()}-${Date.now()}${rutaN++ % 100}.${ext}`;
     const base = SB.url.replace(/\/$/, "") + "/storage/v1/object";
     const r = await fetch(`${base}/productos/${ruta}`, {
-      method: "POST", headers: { apikey: SB.anonKey, Authorization: `Bearer ${t}`, "Content-Type": "image/jpeg" }, body: blob
+      method: "POST", headers: { apikey: SB.anonKey, Authorization: `Bearer ${t}`, "Content-Type": tipo }, body: blob
     });
     if (!r.ok) {
       const d = await r.json().catch(() => ({}));
-      throw new Error("No se pudo subir la foto: " + (d.message || d.error || r.status));
+      const m = String(d.message || d.error || r.status);
+      // Videos sin habilitar todavía en Supabase (falta ejecutar el setup.sql nuevo)
+      if (tipo.startsWith("video/") && (/mime|not supported|exceeded|too large|payload/i.test(m) || r.status === 413))
+        throw new Error("Supabase todavía no acepta videos: ejecutá de nuevo supabase/setup.sql en Supabase.");
+      throw new Error("No se pudo subir: " + m);
     }
     return `${base}/public/productos/${ruta}`;
   }
-  vit.addEventListener("change", async e => {
-    const input = modoAdmin && e.target.closest("input[data-foto]");
-    if (!input || !input.files[0]) return;
-    const box = input.closest(".adm");
-    const codigo = box.dataset.codigo;
+  async function subirFoto(file, carpeta, codigo) {
+    return subirArchivo(await prepararFoto(file), carpeta, codigo, "jpg", "image/jpeg");
+  }
+
+  // Videos: se suben tal cual (no se pueden achicar en el navegador), con una miniatura sacada del propio video
+  const MAX_VIDEO_MB = 30;
+  const TIPOS_VIDEO = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
+  const tipoVideo = f => f.type in TIPOS_VIDEO ? f.type
+    : ({ mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm" })[(f.name.split(".").pop() || "").toLowerCase()];
+  const esArchivoVideo = f => f.type.startsWith("video/") || !!tipoVideo(f);
+  function miniaturaDeVideo(file) {
+    return new Promise(listo => {
+      const v = document.createElement("video");
+      const url = URL.createObjectURL(file);
+      let fin = false;
+      const terminar = b => { if (fin) return; fin = true; URL.revokeObjectURL(url); v.removeAttribute("src"); listo(b); };
+      setTimeout(() => terminar(null), 10000);
+      v.muted = true; v.playsInline = true; v.preload = "auto";
+      v.onloadeddata = () => { v.currentTime = Math.min(.5, (v.duration || 1) / 3); };
+      v.onseeked = () => {
+        if (!v.videoWidth) return terminar(null);
+        const escala = Math.min(1, 1000 / Math.max(v.videoWidth, v.videoHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.round(v.videoWidth * escala); c.height = Math.round(v.videoHeight * escala);
+        try { c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); c.toBlob(b => terminar(b), "image/jpeg", .82); }
+        catch { terminar(null); }
+      };
+      v.onerror = () => terminar(null);
+      v.src = url;
+    });
+  }
+  async function subirVideo(file, carpeta, codigo) {
+    const tipo = tipoVideo(file);
+    if (!tipo) throw new Error("Ese formato de video no se puede usar. Subí un video MP4 o MOV.");
+    const mb = file.size / 1048576;
+    if (mb > MAX_VIDEO_MB) throw new Error(`El video pesa ${Math.round(mb)} MB y el máximo es ${MAX_VIDEO_MB} MB. Probá con uno más corto (hasta 30 segundos).`);
+    const mini = await miniaturaDeVideo(file);
+    const url = await subirArchivo(file, carpeta, codigo, TIPOS_VIDEO[tipo], tipo);
+    const poster = mini ? await subirArchivo(mini, carpeta, codigo, "jpg", "image/jpeg").catch(() => null) : null;
+    return { tipo: "video", url, poster };
+  }
+
+  /* ---------- Galería del producto (panel): sumar fotos o videos, elegir portada, quitar ---------- */
+  const mediaOriginal = {}; // galería guardada de cada producto con cambios sin guardar (para borrar después lo que se quitó)
+  const urlsDe = lista => lista.flatMap(m => [m.url, m.poster]).filter(Boolean);
+  function setGaleria(codigo, lista) {
     const p = buscar(codigo);
-    const card = box.closest(".product");
-    const etiqueta = input.parentElement;
-    etiqueta.classList.add("is-busy");
-    try {
-      const l = CAT.find(x => x.subcategorias.some(s => s.productos.includes(p)));
-      const s = l.subcategorias.find(x => x.productos.includes(p));
-      const url = await subirFoto(input.files[0], `${l.id}/${slug(s.nombre)}`, codigo);
-      p.img = url;
-      (pendientes[codigo] ||= {}).img = url;
-      card.classList.add("is-dirty");
-      const media = card.querySelector(".product__media");
+    if (!(codigo in mediaOriginal)) mediaOriginal[codigo] = galeria(p);
+    p.media = lista;
+    p.img = portadaDe(lista);
+    Object.assign(pendientes[codigo] ||= {}, { media: lista, img: p.img });
+    const tarjeta = vit.querySelector(`[data-producto="${CSS.escape(codigo)}"]`);
+    if (tarjeta) {
+      tarjeta.classList.add("is-dirty");
+      tarjeta.querySelector("[data-gal]").innerHTML = galeriaEdicionHTML(p);
+      const media = tarjeta.querySelector(".product__media");
       media.querySelector("img, .ph")?.remove();
-      media.insertAdjacentHTML("afterbegin", imgTag(url, p.nombre));
-      actualizarBarra();
-      toast("Foto cargada. Tocá Guardar para que la vean los clientes.");
-    } catch (err) {
-      toast(err.message, "error");
-    } finally {
-      etiqueta.classList.remove("is-busy");
-      input.value = "";
+      media.insertAdjacentHTML("afterbegin", imgTag(p.img, p.nombre));
+      media.querySelector(".product__mas")?.remove();
+      media.insertAdjacentHTML("beforeend", insigniaGaleria(p));
+      if (lista.length) { media.setAttribute("data-ver-fotos", ""); media.setAttribute("role", "button"); media.tabIndex = 0; }
+      else { media.removeAttribute("data-ver-fotos"); media.removeAttribute("role"); media.removeAttribute("tabindex"); }
     }
+    actualizarBarra();
+  }
+  vit.addEventListener("change", async e => {
+    const input = modoAdmin && e.target.closest("input[data-media]");
+    if (!input || !input.files.length) return;
+    const codigo = input.closest("[data-producto]").dataset.producto;
+    const p = buscar(codigo);
+    const l = CAT.find(x => x.subcategorias.some(s => s.productos.includes(p)));
+    const s = l.subcategorias.find(x => x.productos.includes(p));
+    const lugar = MAX_MEDIA - galeria(p).length;
+    const archivos = [...input.files].slice(0, lugar);
+    if (input.files.length > lugar) toast(`Cada producto puede tener hasta ${MAX_MEDIA} fotos y videos: se suben los primeros ${lugar}.`, "error");
+    const etiqueta = input.closest(".gal__add");
+    etiqueta.classList.add("is-busy");
+    const nuevos = [], errores = [];
+    for (const [n, f] of archivos.entries()) {
+      etiqueta.querySelector("small").textContent = archivos.length > 1 ? `Subiendo ${n + 1} de ${archivos.length}…` : "Subiendo…";
+      try {
+        nuevos.push(esArchivoVideo(f) ? await subirVideo(f, `${l.id}/${slug(s.nombre)}`, codigo)
+          : { tipo: "foto", url: await subirFoto(f, `${l.id}/${slug(s.nombre)}`, codigo) });
+      } catch (err) { errores.push(`${f.name}: ${err.message}`); }
+    }
+    if (nuevos.length) setGaleria(codigo, [...galeria(p), ...nuevos]);
+    else { etiqueta.classList.remove("is-busy"); etiqueta.querySelector("small").textContent = "Foto o video"; input.value = ""; }
+    if (errores.length) toast(errores.join("\n"), "error");
+    else if (nuevos.length) toast(`${nuevos.length > 1 ? `Se cargaron ${nuevos.length} archivos` : nuevos[0].tipo === "video" ? "Video cargado" : "Foto cargada"}. Tocá Guardar para que lo vean los clientes.`);
+  });
+  vit.addEventListener("click", e => {
+    const b = modoAdmin && e.target.closest("[data-gal-quitar], [data-gal-portada]");
+    if (!b) return;
+    const codigo = b.closest("[data-producto]").dataset.producto;
+    const lista = [...galeria(buscar(codigo))];
+    if ("galQuitar" in b.dataset) lista.splice(Number(b.dataset.galQuitar), 1);
+    else lista.unshift(...lista.splice(Number(b.dataset.galPortada), 1));
+    setGaleria(codigo, lista);
   });
   vit.addEventListener("click", e => {
     const b = modoAdmin && e.target.closest("[data-step]");
@@ -790,15 +1151,19 @@
       if ("desc" in c) fila.descripcion = String(c.desc).trim();
       if ("nombre" in c) fila.nombre = String(c.nombre).trim();
       if ("img" in c) fila.img = c.img;
+      if ("media" in c) fila.media = c.media;
       if ("activo" in c) fila.activo = c.activo;
       try {
         const res = await sb(`/rest/v1/productos?codigo=eq.${encodeURIComponent(codigo)}`,
           { method: "PATCH", body: fila, token: t, prefer: "return=representation" });
         if (!Array.isArray(res) || res.length === 0) throw new Error("sin permiso para editarlo o no existe en la base");
         delete pendientes[codigo];
+        if (codigo in mediaOriginal) { await borrarQuitados(mediaOriginal[codigo], c.media || []); delete mediaOriginal[codigo]; }
         ok++;
       } catch (err) {
-        const m = /check constraint/i.test(err.message) ? "algún valor no es válido (precio/stock ≥ 0, nombre y descripción no pueden quedar vacíos)" : mensajeError(err);
+        const m = /media_lista/i.test(err.message) ? `hasta ${MAX_MEDIA} fotos y videos por producto`
+          : /media/i.test(err.message) ? "falta actualizar la base: ejecutá de nuevo supabase/setup.sql en Supabase"
+          : /check constraint/i.test(err.message) ? "algún valor no es válido (precio/stock ≥ 0, nombre y descripción no pueden quedar vacíos)" : mensajeError(err);
         errores.push(`${codigo}: ${m}`);
       }
     }
@@ -818,7 +1183,11 @@
   $("#admin-discard").addEventListener("click", async () => {
     if (!confirm("¿Descartar los cambios sin guardar?")) return;
     pendientes = {};
+    // Fotos y videos subidos que no se llegaron a guardar: se borran de Supabase
+    const sinGuardar = Object.keys(mediaOriginal).map(c => [galeria(buscar(c) || {}), mediaOriginal[c]]);
+    for (const c of Object.keys(mediaOriginal)) delete mediaOriginal[c];
     await cargarCatalogo();
+    for (const [ahora, antes] of sinGuardar) await borrarQuitados(ahora, antes);
     actualizarBarra();
     rerender();
     toast("Se descartaron los cambios.");
@@ -833,6 +1202,15 @@
     await fetch(SB.url.replace(/\/$/, "") + "/storage/v1/object/productos/" + url.slice(PREFIJO_FOTOS.length),
       { method: "DELETE", headers: { apikey: SB.anonKey, Authorization: `Bearer ${t}` } }).catch(() => {});
   }
+  // ¿Algún producto u oferta sigue usando este archivo? (un combo puede usar la foto de un producto)
+  const archivoEnUso = url =>
+    CAT.some(l => l.subcategorias.some(s => s.productos.some(p => p.img === url || urlsDe(galeria(p)).includes(url)))) ||
+    OFERTAS.some(o => o.img === url || itemsDe(o).some(i => i.img === url));
+  // Borra de Supabase los archivos que estaban en "antes" y ya no están en "ahora" (si nadie más los usa)
+  async function borrarQuitados(antes, ahora) {
+    const quedan = new Set(urlsDe(ahora));
+    for (const u of new Set(urlsDe(antes))) if (!quedan.has(u) && !archivoEnUso(u)) await borrarFotoSubida(u);
+  }
   vit.addEventListener("click", async e => {
     const b = modoAdmin && e.target.closest("[data-eliminar]");
     if (!b) return;
@@ -845,9 +1223,11 @@
       if (!t) throw new Error("Tu sesión venció. Volvé a ingresar.");
       const res = await sb(`/rest/v1/productos?codigo=eq.${encodeURIComponent(codigo)}`, { method: "DELETE", token: t, prefer: "return=representation" });
       if (!Array.isArray(res) || !res.length) throw new Error("No se pudo eliminar (sin permiso o ya no existe).");
-      await borrarFotoSubida(p.img);
       delete pendientes[codigo];
+      const archivos = [...galeria(p), ...(mediaOriginal[codigo] || []), ...(p.img ? [{ url: p.img }] : [])];
+      delete mediaOriginal[codigo];
       await cargarCatalogo();
+      await borrarQuitados(archivos, []); // fotos y videos del producto (salvo los que use una oferta)
       actualizarBarra();
       rerender();
       toast(`Se eliminó "${p.nombre}".`);
@@ -1176,6 +1556,7 @@
     if (s) await sb("/auth/v1/logout", { method: "POST", token: s.access_token }).catch(() => {});
     borrarSesion();
     pendientes = {};
+    for (const c of Object.keys(mediaOriginal)) delete mediaOriginal[c];
     await cargarCatalogo();
     setModoAdmin(false);
     toast("Saliste del modo administrador.");

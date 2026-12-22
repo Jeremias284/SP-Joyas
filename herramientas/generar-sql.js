@@ -46,6 +46,11 @@ alter table public.productos add column if not exists img        text;
 alter table public.productos add column if not exists orden      integer;
 alter table public.productos add column if not exists activo     boolean not null default true;
 alter table public.productos add column if not exists created_at timestamptz not null default now();
+-- Galería: lista de { tipo: 'foto' | 'video', url, poster } (hasta 10). La primera es la portada (= img).
+alter table public.productos add column if not exists media      jsonb not null default '[]'::jsonb;
+alter table public.productos drop constraint if exists productos_media_lista;
+alter table public.productos add constraint productos_media_lista
+  check (jsonb_typeof(media) = 'array' and jsonb_array_length(media) <= 10);
 
 do $$ begin
   alter table public.productos add constraint productos_linea_check
@@ -131,9 +136,9 @@ create trigger productos_eliminado after delete on public.productos
 -- 5) Permisos por columna. Solo un administrador crea, edita o elimina.
 revoke all on public.productos from anon, authenticated;
 grant select on public.productos to anon, authenticated;
-grant insert (codigo, linea, categoria, material, nombre, precio, stock, descripcion, img, orden, activo)
+grant insert (codigo, linea, categoria, material, nombre, precio, stock, descripcion, img, media, orden, activo)
   on public.productos to authenticated;
-grant update (linea, categoria, material, nombre, precio, stock, descripcion, img, orden, activo)
+grant update (linea, categoria, material, nombre, precio, stock, descripcion, img, media, orden, activo)
   on public.productos to authenticated;
 grant delete on public.productos to authenticated;
 
@@ -217,9 +222,11 @@ grant insert (nombre, descripcion, incluye, items, precio_separado, precio, img,
 grant update (nombre, descripcion, incluye, items, precio_separado, precio, img, orden, activo) on public.ofertas to authenticated;
 grant delete on public.ofertas to authenticated;
 
--- 7) Espacio de fotos: cualquiera puede verlas; solo un administrador sube o cambia
+-- 7) Espacio de fotos y videos: cualquiera puede verlos; solo un administrador sube o cambia.
+--    Hasta 50 MB por archivo (el máximo del plan gratis). La página limita los videos a 30 MB.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('productos', 'productos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+values ('productos', 'productos', true, 52428800,
+        array['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime', 'video/webm'])
 on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
