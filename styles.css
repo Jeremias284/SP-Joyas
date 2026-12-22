@@ -531,6 +531,7 @@ html { scroll-padding-top: 84px; }
 .chip--all .chip__from { color: var(--champagne) !important; }
 .chip__all-ico { width: 48px; height: 48px; border-radius: 50%; flex: none; display: grid; place-items: center; border: 1px solid var(--champagne); color: var(--champagne); font-size: 1.2rem; }
 .tab--all { font-weight: 700; color: var(--cobalto); border-color: var(--cobalto); }
+.tab--nueva { font-weight: 700; color: var(--tinta); background: var(--champagne); border-color: var(--champagne); }
 .tab--all.is-active { background: var(--cobalto); border-color: var(--cobalto); color: #fff; }
 .vitrina__group { grid-column: 1 / -1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; margin: 18px 0 -4px; padding-bottom: 10px; border-bottom: 1px solid var(--lino); font-size: 1.6rem; }
 .vitrina__group:first-child { margin-top: 0; }

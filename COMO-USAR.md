@@ -109,6 +109,11 @@ Elegí la línea y la categoría (o **+ Nueva categoría…** para crear una), c
 descripción, material (opcional) y foto, y tocá **Crear producto**. El código (SP-M-AROS-01…) se arma solo
 y el producto aparece al instante en la tienda.
 
+**Crear una categoría nueva:** abrí el catálogo en la línea donde la querés (Mujer, Hombre o Unisex) y tocá
+**+ Nueva categoría**, arriba, al lado de "Ver todo". Escribí el nombre, completá los datos de su primer producto
+y tocá **Crear categoría**. Aparece sola en el menú, en el catálogo y en el buscador; después sumás más productos
+con **+ Nuevo producto**. Una categoría existe mientras tenga productos: si eliminás el último, desaparece.
+
 **Ofertas del día (pueden ser varias):** con la sesión iniciada, bajá hasta la sección de ofertas.
 - **+ Nueva oferta** — crea otra tarjeta: nombre, descripción, precio antes (tachado), precio de la oferta
   y foto. Tocá **Crear oferta**.

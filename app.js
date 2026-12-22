@@ -345,6 +345,7 @@
     productos.forEach(p => { const k = p.material || ""; (m.get(k) || m.set(k, []).get(k)).push(p); });
     return [...m.entries()];
   };
+  const modelos = n => `${n} modelo${n === 1 ? "" : "s"}`;
   const totalLinea = line => line.subcategorias.reduce((n, s) => n + s.productos.length, 0);
   const sinStock = p => p.stock === 0;
 
@@ -363,12 +364,12 @@
         <div class="chips">
           <button class="chip chip--all" data-line="${line.id}" data-sub="todo">
             <span class="chip__all-ico" aria-hidden="true">✦</span>
-            <span class="chip__txt"><strong>Ver todo ${esc(line.nombre)}</strong><small>${totalLinea(line)} modelos</small><small class="chip__from">ordenados por categoría</small></span>
+            <span class="chip__txt"><strong>Ver todo ${esc(line.nombre)}</strong><small>${modelos(totalLinea(line))}</small><small class="chip__from">ordenados por categoría</small></span>
           </button>
           ${line.subcategorias.map(sub => `
             <button class="chip" data-line="${line.id}" data-sub="${sub.id}">
               ${imgTag(firstImg(sub), sub.nombre)}
-              <span class="chip__txt"><strong>${esc(sub.nombre)}</strong><small>${sub.productos.length} modelos</small><small class="chip__from">${desde(sub)}</small></span>
+              <span class="chip__txt"><strong>${esc(sub.nombre)}</strong><small>${modelos(sub.productos.length)}</small><small class="chip__from">${desde(sub)}</small></span>
             </button>`).join("")}
         </div>
       </div>
@@ -574,21 +575,23 @@
       `<button class="tab${extra}${id === subId ? " is-active" : ""}" data-line="${line.id}" data-sub="${id}" ${id === subId ? 'aria-current="true"' : ""}>${esc(label)}</button>`;
     $("#vitrina-lines").innerHTML = CAT.map(l =>
       `<button class="vitrina__line${l.id === line.id ? " is-active" : ""}" data-line="${l.id}" data-sub="todo">${esc(l.nombre)}</button>`).join("");
-    $("#vitrina-tabs").innerHTML = tab("todo", "✦ Ver todo", " tab--all") + line.subcategorias.map(s => tab(s.id, s.nombre)).join("");
+    $("#vitrina-tabs").innerHTML = tab("todo", "✦ Ver todo", " tab--all")
+      + (modoAdmin && catalogoEnBase ? `<button type="button" class="tab tab--nueva" data-nueva-cat="${line.id}">+ Nueva categoría</button>` : "")
+      + line.subcategorias.map(s => tab(s.id, s.nombre)).join("");
 
     if (todo) {
-      $("#vitrina-crumb").textContent = `${line.nombre} ✦ ${totalLinea(line)} modelos en ${line.subcategorias.length} categorías`;
+      $("#vitrina-crumb").textContent = `${line.nombre} ✦ ${modelos(totalLinea(line))} en ${line.subcategorias.length} categorías`;
       $("#vitrina-title").textContent = `Todo ${line.nombre}`;
       $("#vitrina-grid").innerHTML = line.subcategorias.map(s => `
-        <h3 class="vitrina__group"><span>${esc(s.nombre)}</span><small>${s.productos.length} modelos · ${desde(s)}</small></h3>
+        <h3 class="vitrina__group"><span>${esc(s.nombre)}</span><small>${modelos(s.productos.length)} · ${desde(s)}</small></h3>
         ${s.productos.map(p => card(p, line, s)).join("")}`).join("");
     } else {
-      $("#vitrina-crumb").textContent = `${line.nombre} ✦ ${sub.productos.length} modelos`;
+      $("#vitrina-crumb").textContent = `${line.nombre} ✦ ${modelos(sub.productos.length)}`;
       $("#vitrina-title").textContent = sub.nombre;
       const grupos = porMaterial(sub.productos);
       $("#vitrina-grid").innerHTML = grupos.length > 1 || grupos[0][0]
         ? grupos.map(([mat, ps]) => `
-        <h3 class="vitrina__group"><span>${esc(mat || "Otros")}</span><small>${ps.length} modelos · ${desde({ productos: ps })}</small></h3>
+        <h3 class="vitrina__group"><span>${esc(mat || "Otros")}</span><small>${modelos(ps.length)} · ${desde({ productos: ps })}</small></h3>
         ${ps.map(p => card(p, line, sub)).join("")}`).join("")
         : sub.productos.map(p => card(p, line, sub)).join("");
     }
@@ -825,6 +828,8 @@
     }
     const of = e.target.closest("[data-ir-oferta]");
     if (of) return irAOferta(of.dataset.irOferta);
+    const nc = e.target.closest("[data-nueva-cat]");
+    if (nc) return abrirNuevo(true);
     const t = e.target.closest(".tab, .vitrina__line");
     if (t) renderVitrina(t.dataset.line, t.dataset.sub);
   });
@@ -1727,24 +1732,30 @@
   /* ---------- Nuevo producto ---------- */
   const nuevoDlg = $("#nuevo-dlg");
   const NUEVA_CAT = "__nueva__";
+  const textoCrear = () => $("#np-categoria").value === NUEVA_CAT ? "Crear categoría" : "Crear producto";
   function opcionesCategoria(lineId, elegida) {
     const l = CAT.find(x => x.id === lineId);
-    $("#np-categoria").innerHTML = (l ? l.subcategorias : []).map(s =>
-      `<option value="${esc(s.nombre)}"${s.nombre === elegida ? " selected" : ""}>${esc(s.nombre)}</option>`).join("") +
-      `<option value="${NUEVA_CAT}">+ Nueva categoría…</option>`;
+    const subs = l ? l.subcategorias : [];
+    // "+ Nueva categoría…" va primera para que se vea sin recorrer toda la lista
+    $("#np-categoria").innerHTML = `<option value="${NUEVA_CAT}">+ Nueva categoría…</option>` +
+      subs.map(s => `<option value="${esc(s.nombre)}">${esc(s.nombre)}</option>`).join("");
+    $("#np-categoria").value = elegida === NUEVA_CAT || !subs.length ? NUEVA_CAT
+      : (subs.find(s => s.nombre === elegida) || subs[0]).nombre;
     actualizarCategoria();
   }
   function actualizarCategoria() {
     const nueva = $("#np-categoria").value === NUEVA_CAT;
     $("#np-cat-nueva-box").hidden = !nueva;
     $("#np-cat-nueva").required = nueva;
+    $("#np-title").textContent = nueva ? "Nueva categoría" : "Nuevo producto";
+    $("#np-submit").textContent = textoCrear();
     // Sugerencias de material según la categoría elegida
     const l = CAT.find(x => x.id === $("#np-linea").value);
     const s = l && l.subcategorias.find(x => x.nombre === $("#np-categoria").value);
     const mats = [...new Set((s ? s.productos : CAT.flatMap(x => x.subcategorias.flatMap(y => y.productos))).map(p => p.material).filter(Boolean))];
     $("#np-materiales").innerHTML = mats.map(m => `<option value="${esc(m)}">`).join("");
   }
-  $("#np-linea").addEventListener("change", () => opcionesCategoria($("#np-linea").value));
+  $("#np-linea").addEventListener("change", () => opcionesCategoria($("#np-linea").value, $("#np-categoria").value));
   $("#np-categoria").addEventListener("change", actualizarCategoria);
   $("#np-foto").addEventListener("change", () => {
     const f = $("#np-foto").files[0];
@@ -1752,7 +1763,8 @@
   });
   $("#np-cancel").addEventListener("click", () => nuevoDlg.close());
 
-  $("#admin-new").addEventListener("click", () => {
+  // Las categorías salen de los productos: una nueva se crea junto con su primer producto
+  function abrirNuevo(conCategoriaNueva = false) {
     $("#nuevo-form").reset();
     $("#np-error").textContent = "";
     $("#np-preview").innerHTML = "";
@@ -1760,10 +1772,11 @@
     const l = CAT.find(x => x.id === lineId);
     const sub = vistaActual && l?.subcategorias.find(s => s.id === vistaActual.subId);
     $("#np-linea").innerHTML = CAT.map(x => `<option value="${x.id}"${x.id === lineId ? " selected" : ""}>${esc(x.nombre)}</option>`).join("");
-    opcionesCategoria(lineId, sub?.nombre);
+    opcionesCategoria(lineId, conCategoriaNueva ? NUEVA_CAT : sub?.nombre);
     nuevoDlg.showModal();
-    $("#np-nombre").focus();
-  });
+    $(conCategoriaNueva ? "#np-cat-nueva" : "#np-nombre").focus();
+  }
+  $("#admin-new").addEventListener("click", () => abrirNuevo());
 
   // Código automático: SP-M-AROS-01, SP-M-AROS-02… (el siguiente libre)
   function nuevoCodigo(lineId, categoria) {
@@ -1789,6 +1802,7 @@
       const elegida = $("#np-categoria").value;
       const categoria = (elegida === NUEVA_CAT ? $("#np-cat-nueva").value : elegida).trim().replace(/\s+/g, " ");
       if (!categoria) throw new Error("Elegí o escribí una categoría.");
+      if (!slug(categoria)) throw new Error("El nombre de la categoría tiene que tener letras o números.");
       // Si escribe una categoría que ya existe (con otra mayúscula), se usa la existente
       const l = CAT.find(x => x.id === lineId);
       const existente = l.subcategorias.find(s => slug(s.nombre) === slug(categoria));
@@ -1813,14 +1827,15 @@
       $("#admin-new").hidden = false;
       rerender();
       openVitrina(lineId, slug(`${lineId}-${catFinal}`));
-      toast(`✓ Se creó "${fila.nombre}" (${codigo}). Ya lo ven los clientes.`);
+      toast(existente ? `✓ Se creó "${fila.nombre}" (${codigo})${elegida === NUEVA_CAT ? ` en "${catFinal}", que ya existía` : ""}. Ya lo ven los clientes.`
+        : `✓ Se creó la categoría "${catFinal}" con "${fila.nombre}". Ya la ven los clientes.`);
     } catch (err) {
       const m = err.status === 409 ? "Ya existe un producto con ese código. Probá de nuevo." :
         /check constraint/i.test(err.message) ? "Revisá los datos: nombre y descripción no pueden quedar vacíos." : mensajeError(err);
       $("#np-error").textContent = m;
     } finally {
       btn.disabled = false;
-      btn.textContent = "Crear producto";
+      btn.textContent = textoCrear();
     }
   });
 

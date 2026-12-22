@@ -59,7 +59,9 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
   **spjoyas.com.ar sola siempre abre como cliente**. Una marca en `sessionStorage` (`spj_pestana_admin`) mantiene
   el modo administrador solo al **recargar** (F5); escribir la dirección en esa pestaña abre como cliente. Con la sesión guardada, la dirección secreta entra sin
   pedir contraseña. "Salir" cierra la sesión del todo.
-- La vendedora puede: editar precio, stock y descripción; crear y borrar productos; cambiar fotos; crear, editar,
+- **Categorías:** no hay tabla propia; salen del campo `categoria` de los productos. "+ Nueva categoría" (pestaña del
+  catálogo, solo para el administrador) la crea junto con su primer producto; sin productos, desaparece.
+- La vendedora puede: editar precio, stock y descripción; crear categorías; crear y borrar productos; cambiar fotos; crear, editar,
   ocultar ("Visible para los compradores") y borrar ofertas; armar combos con productos del catálogo o cargados a mano.
 
 ### Visor de fotos y videos
