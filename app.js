@@ -611,17 +611,28 @@
   // Plurales: "anillos" → "anillo", "collares" → "collar"
   const raiz = t => t.length > 3 && t.endsWith("s") ? t.slice(0, -1).replace(/([lrndz])e$/, "$1") : t;
   const coincide = (ws, t) => ws.some(w => w.startsWith(t) || (/^\d+$/.test(t) && w.endsWith(t)));
-  // Todas las palabras tienen que estar. Primero lo que coincide en el nombre; al final, lo que no tiene stock.
+  // Sinónimos que empiezan con lo escrito: "car" ya vale por "cartera" → marroquinería
+  // (chica, dama, varón… recién con 4 letras: si no, "c" traería toda la línea)
+  const sinonimosDe = t => Object.keys(SINONIMOS).filter(k => k.startsWith(t) && (t.length > 3 || !/^(mujer|hombre)$/.test(SINONIMOS[k]))).map(k => SINONIMOS[k]);
+  // La frase que se repite en casi todas las descripciones no sirve para buscar ("c" encontraría todo por "Consultá")
+  const FRASE_COMUN = /consult[aá] por whatsapp.*$/i;
+  // Todas las palabras tienen que estar (alcanza con las primeras letras). Primero lo que coincide en el nombre; al final, lo que no tiene stock.
   function buscarProductos(texto) {
     const terminos = palabras(texto).filter((t, _, todos) => !SIN_VALOR.has(t) || todos.length === 1).map(raiz);
+    // Mientras se escribe "anillos de…", la última palabra a medias ("d") no descarta resultados
+    const ultima = terminos.length > 1 ? terminos[terminos.length - 1] : null;
+    const aMedias = ultima && (/^[a-z]$/.test(ultima) || [...SIN_VALOR].some(x => x.startsWith(ultima))) ? ultima : null;
+    const sinonimos = new Map(terminos.map(t => [t, sinonimosDe(t)]));
     const res = [];
     for (const line of CAT) for (const sub of line.subcategorias) for (const p of sub.productos) {
-      const nombre = palabras(p.nombre), resto = palabras([sub.nombre, line.nombre, p.material, p.codigo, p.desc, ofertaDe(p)?.nombre].join(" "));
+      const nombre = palabras(p.nombre), resto = palabras([sub.nombre, line.nombre, p.material, p.codigo, ofertaDe(p)?.nombre].join(" "));
+      const desc = palabras(String(p.desc ?? "").replace(FRASE_COMUN, ""));
       let puntos = 0;
       const esta = terminos.every(t => {
-        const n = coincide(nombre, t) ? 3 : coincide(resto, t) ? 2 : SINONIMOS[t] && coincide([...nombre, ...resto], SINONIMOS[t]) ? 1 : 0;
+        const n = coincide(nombre, t) ? 3 : coincide(resto, t) ? 2
+          : sinonimos.get(t).some(x => coincide([...nombre, ...resto], x)) || (t.length > 2 && coincide(desc, t)) ? 1 : 0;
         puntos += n;
-        return n;
+        return n || t === aMedias;
       });
       if (esta) res.push({ p, line, sub, puntos: puntos - (sinStock(p) ? 100 : 0) });
     }
@@ -663,7 +674,11 @@
       + CAT.map(l => { const n = porOferta.filter(r => r.line.id === l.id).length; return n ? chip("linea:" + l.id, l.nombre, n, busq.linea === l.id) : ""; }).join("")
       + (hayOfertas || busq.oferta ? chip("oferta", "✦ En oferta", todos.filter(r => enOferta(r) && deLinea(r)).length, busq.oferta, " tab--oferta") : "")
       + `<select class="tab tab--orden" id="busq-orden" aria-label="Ordenar resultados">${[["", "Más parecidos"], ["menor", "Menor precio"], ["mayor", "Mayor precio"]].map(([v, t]) => `<option value="${v}"${busq.orden === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
-    $("#vitrina-grid").innerHTML = lista.length ? lista.map(r => card(r.p, r.line, r.sub, true)).join("")
+    // Categorías que aparecen en los resultados: con pocas letras ("ca") ayudan a elegir entre Cadenas, Marroquinería…
+    const cats = [...new Set(lista.map(r => r.sub))];
+    const ideas = busq.q.trim() && !busq.oferta && cats.length > 1
+      ? `<div class="busq-ideas busq-ideas--cats">${cats.slice(0, 8).map(s => { const r = lista.find(x => x.sub === s); return `<button class="tab" data-line="${r.line.id}" data-sub="${s.id}">${esc(s.nombre)}${cats.some(o => o !== s && o.nombre === s.nombre) ? ` ${esc(r.line.nombre)}` : ""} →</button>`; }).join("")}</div>` : "";
+    $("#vitrina-grid").innerHTML = lista.length ? ideas + lista.map(r => card(r.p, r.line, r.sub, true)).join("")
       : `<div class="busq-vacio"><p>No encontramos nada${busq.q.trim() ? ` con “${esc(busq.q.trim())}”` : ""}${busq.oferta ? " en oferta" : ""}. Probá con otra palabra o preguntanos: quizás lo tenemos en el local.</p>
         <a class="btn btn--wa" target="_blank" rel="noopener" href="${waLink(`¡Hola *SP Joyas*! ✨ Estoy buscando: ${busq.q.trim() || "ofertas"}. ¿Tienen algo así?`)}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>Preguntar por WhatsApp</a></div>`;
     $(".vitrina__sheet").scrollTop = keepScroll ? scroll : 0;

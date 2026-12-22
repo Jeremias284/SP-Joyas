@@ -86,6 +86,7 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
 
 - Se abre con la lupa del menú o el campo de la portada; dentro del catálogo está siempre arriba. Busca en todo el catálogo
   mientras se escribe (`buscarProductos`): nombre, categoría, línea, material, código, descripción y nombre de la oferta;
+  alcanza con las primeras letras ("car" → carteras),
   ignora acentos y plurales y conoce sinónimos (`SINONIMOS`: collar → cadena, cartera → marroquinería…).
 - Filtros: línea y "En oferta"; orden por precio. Sin resultados, ofrece preguntar por WhatsApp.
 

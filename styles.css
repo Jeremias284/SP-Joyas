@@ -844,3 +844,4 @@ html.visor-abierto { overflow: hidden; }
 .en-op:hover { border-color: var(--cobalto); }
 .nav__link { white-space: nowrap; }
 @media (min-width: 901px) and (max-width: 1080px) { .nav__inner { gap: 12px; } .nav__link { padding-inline: 11px; letter-spacing: .1em; } }
+.busq-ideas--cats { grid-column: 1 / -1; gap: 8px; }
