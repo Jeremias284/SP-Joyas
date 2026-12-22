@@ -148,7 +148,7 @@ grant select on public.oferta to anon, authenticated;
 grant update (nombre, descripcion, incluye, precio_separado, precio, img) on public.oferta to authenticated;
 insert into public.oferta (id, nombre, descripcion, incluye, precio_separado, precio, img)
 values (1, 'Combo Regalo Resuelto', 'El regalo que siempre queda bien, armado, envuelto y con tu dedicatoria. Vos solo lo entregás y te llevás el "¡me encantó!".', array['Cadenita a elección (con o sin dije)', 'Par de aros a elección, para combinar', 'Packaging de regalo listo para entregar', 'Tarjeta con tu dedicatoria escrita a mano']::text[],
-        25900, 19900, 'https://plain-enam-prod-public.komododecks.com/202611/30/eplgsNHceI83wYeLqBSf/image.jpg')
+        25900, 19900, 'fotos/portada/collar.jpg')
 on conflict (id) do nothing;
 
 -- 6b) Ofertas del día: pueden ser varias. La primera vez se copia la oferta anterior.

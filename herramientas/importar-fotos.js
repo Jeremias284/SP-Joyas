@@ -247,16 +247,18 @@ for (const lineId of ORDEN_LINEAS) {
     else { p.img = ok[0]; if (p.fotos) p.fotos = ok; if (p.fotos && p.fotos.length < 2) delete p.fotos; }
   }
 
-  // Borrar fotos optimizadas que ya no corresponden a ningún producto
+  // Borrar fotos optimizadas que ya no corresponden a ningún producto. Solo en las carpetas de productos
+  // (mujer, hombre, unisex): el logo, los íconos y fotos/portada/ no se tocan
   const vigentes = new Set(trabajos.map(t => path.normalize(t.dst)));
-  (function limpiar(d) {
+  const limpiar = d => {
     if (!fs.existsSync(d)) return;
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
       if (e.isDirectory()) { limpiar(p); if (!fs.readdirSync(p).length) fs.rmdirSync(p); }
       else if (!vigentes.has(path.normalize(p))) fs.unlinkSync(p);
     }
-  })(SALIDA);
+  };
+  for (const l of ORDEN_LINEAS) limpiar(path.join(SALIDA, l));
 
   /* ---------- 4. Escribir productos.js (se conserva CONFIG) ---------- */
   let js = fs.readFileSync(PRODUCTOS, "utf8");
