@@ -57,7 +57,7 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
   la palabra se borra de la barra al abrir.
 - La sesión (email + contraseña de Supabase) se guarda en `localStorage` (`spj_sesion`), pero
   **spjoyas.com.ar sola siempre abre como cliente**. Una marca en `sessionStorage` (`spj_pestana_admin`) mantiene
-  el modo administrador al recargar la misma pestaña. Con la sesión guardada, la dirección secreta entra sin
+  el modo administrador solo al **recargar** (F5); escribir la dirección en esa pestaña abre como cliente. Con la sesión guardada, la dirección secreta entra sin
   pedir contraseña. "Salir" cierra la sesión del todo.
 - La vendedora puede: editar precio, stock y descripción; crear y borrar productos; cambiar fotos; crear, editar,
   ocultar ("Visible para los compradores") y borrar ofertas; armar combos con productos del catálogo o cargados a mano.
@@ -83,6 +83,8 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
   Todo sale del logo (monograma SP art déco en cobalto).
 - Paleta: cobalto `#1E4FC2`, cobalto noche `#0B1E4D`, champagne `#E9C98B`, porcelana `#F7F5F0`, tinta `#121418`,
   grafito `#5B5F68`, lino `#E4DED3`. Tipografías: Bodoni Moda (títulos), Josefin Sans (etiquetas), DM Sans (texto).
+- Fotos de la portada: **cuadradas con puntas redondeadas** (como las de las ofertas), apenas inclinadas. El usuario
+  rechazó el formato de arco. Se achican según el margen libre y se ocultan en pantallas de menos de 1240 px.
 - **Todos los botones que llevan a WhatsApp son verdes** (`#25D366`), para que se reconozcan al instante.
 - La sección de ofertas es la única pintada entera de cobalto, con el sello "OFERTA"/"COMBO" en champagne.
 - Tarjetas de oferta: **todas del mismo alto**, con precio y botón de WhatsApp alineados abajo. El usuario rechazó
@@ -128,5 +130,5 @@ Ideas de mejora que se propusieron y todavía no se eligieron:
 - Flechas para reordenar las ofertas desde el panel.
 - Puntitos indicadores del carrusel en el celular.
 
-Estado al 21/12/2026: el `setup.sql` con la columna `items` (combos) ya está ejecutado en Supabase.
-**Falta ejecutar el `setup.sql` nuevo** (columna `media` y videos en Storage) para que funcione la galería.
+Estado al 22/12/2026: el `setup.sql` con `items` (combos) y `media` (galería) ya está ejecutado en Supabase.
+Falta confirmar que Storage acepta videos: se ve al subir el primero desde el panel.

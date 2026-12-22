@@ -104,16 +104,19 @@ h1 em, h2 em, p em { font-style: italic; color: var(--cobalto); }
 .logo-ring img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); }
 .logo-ring--lg { width: min(340px, 70vw); }
 
+/* Fotos cuadradas con puntas redondeadas (como las de las ofertas). Viven en el margen libre a los
+   costados del bloque central (820px): --m es ese margen y --w el tamaño, que se achica si hay poco lugar */
 .hero__floats .float {
-  position: absolute; width: 150px; aspect-ratio: 3/4; object-fit: cover;
-  border-radius: 999px 999px 18px 18px; box-shadow: var(--shadow-lg);
+  --m: (50% - 410px); --w: clamp(165px, var(--m) * .74, 200px);
+  position: absolute; width: var(--w); aspect-ratio: 1; object-fit: cover;
+  border-radius: 26px; box-shadow: var(--shadow-lg);
   border: 6px solid #fff; animation: bob 7s ease-in-out infinite;
 }
-/* las fotos viven en el margen libre a los costados del bloque central (820px) */
-.f1 { top: 60px; left: calc(25% - 205px - 75px); transform: rotate(-6deg); }
-.f2 { top: 360px; left: calc(25% - 205px - 25px); width: 125px; transform: rotate(4deg); animation-delay: -2s; }
-.f3 { top: 80px; right: calc(25% - 205px - 75px); transform: rotate(5deg); animation-delay: -4s; }
-.f4 { top: 380px; right: calc(25% - 205px - 25px); width: 125px; transform: rotate(-4deg); animation-delay: -1s; }
+.hero__floats .f2, .hero__floats .f4 { --w: clamp(150px, var(--m) * .66, 180px); }
+.f1 { top: 60px; left: calc((var(--m) - var(--w)) / 2 - 10px); transform: rotate(-5deg); }
+.f2 { top: 350px; left: calc((var(--m) - var(--w)) / 2 + 12px); transform: rotate(4deg); animation-delay: -2s; }
+.f3 { top: 80px; right: calc((var(--m) - var(--w)) / 2 - 10px); transform: rotate(5deg); animation-delay: -4s; }
+.f4 { top: 370px; right: calc((var(--m) - var(--w)) / 2 + 12px); transform: rotate(-4deg); animation-delay: -1s; }
 @keyframes bob { 50% { translate: 0 -12px; } }
 @media (max-width: 1240px) { .hero__floats { display: none; } }
 
