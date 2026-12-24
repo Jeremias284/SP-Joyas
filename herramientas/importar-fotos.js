@@ -277,6 +277,9 @@ const CATALOGO = ${JSON.stringify(catalogo, null, 2)};
   /* ---------- 5. SQL de Supabase ---------- */
   require("./generar-sql.js");
 
+  /* ---------- Versiones livianas para las tarjetas (fotos/mini/) ---------- */
+  require("./fotos-livianas.js");
+
   /* ---------- 6. Reporte ---------- */
   const resumen = catalogo.map(l => `${l.nombre}: ` + l.subcategorias.map(s => `${s.nombre} (${s.productos.length})`).join(", ")).join("\n");
   fs.writeFileSync(REPORTE, `SP Joyas — Importación de fotos (${new Date().toLocaleString("es-AR")})\n\n${total} productos.\n\n${resumen}\n\nPARA REVISAR (${avisos.length}):\n${avisos.map(a => "- " + a).join("\n")}\n`);

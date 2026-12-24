@@ -4,7 +4,7 @@
   command = "rm -rf dist && mkdir -p dist && cp -r index.html styles.css app.js productos.js favicon.ico fotos dist/"
   publish = "dist"
 
-# Versiones livianas de las fotos (/.netlify/images): además de las de fotos/, permite las subidas desde el panel
+# Versiones livianas de las fotos subidas desde el panel (/.netlify/images). Las de fotos/ ya están hechas en fotos/mini/
 [images]
   remote_images = ['https://kmtfyvrgtkrprbbfvwpw\.supabase\.co/storage/v1/object/public/productos/.*']
 

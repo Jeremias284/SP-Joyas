@@ -96,9 +96,12 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
 
 ### Fotos livianas
 
-- Las tarjetas, el logo y la portada muestran versiones livianas (400 y 640 px) que genera Netlify Image CDN (`/.netlify/images`,
-  `livianas` en `app.js`). El visor usa la original, y si la liviana falla se carga la original. Los sitios permitidos están en
-  `netlify.toml` (`remote_images`). Plan de Netlify: Free Legacy (100 GB y 300 minutos de build por mes, no usa créditos).
+- Las tarjetas, el logo y la portada muestran versiones livianas; el visor usa la original, y si la liviana falla se carga la original
+  (`livianas` en `app.js`). Las de `fotos/` están ya hechas en `fotos/mini/` (unos 47 KB): si se agrega o cambia una foto ahí, correr
+  `node herramientas/fotos-livianas.js` y subir también `fotos/mini/`. No se generan al vuelo porque la primera vez Netlify tarda el doble.
+- Las subidas desde el panel las achica Netlify Image CDN (`/.netlify/images`; sitios permitidos en `netlify.toml`).
+- Las fotos del catálogo se piden antes de verse: `adelantarFotos` (al abrir el menú o apoyar el dedo) y `vigilarFotos` (al bajar).
+- Plan de Netlify: Free Legacy (100 GB y 300 minutos de build por mes, no usa créditos).
 - El modo de prueba entrega la original; con `SIN_LIVIANAS=1` simula que la función está caída.
 
 ### Datos del local

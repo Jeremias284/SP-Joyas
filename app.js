@@ -116,15 +116,31 @@
   ofertasPedidas?.catch(() => {}); // si falla, lo resuelve cargarOfertas
   await cargarCatalogo();
 
-  // Versiones livianas de las fotos para las tarjetas: las genera Netlify (Image CDN) a partir de la original.
-  // La original se usa en el visor, y también si la liviana no carga (onerror en imgTag). Los sitios permitidos
+  // Versiones livianas de las fotos para las tarjetas. La original se usa en el visor, y también si la liviana no
+  // carga (onerror en imgTag). Las de fotos/ ya están hechas en fotos/mini/ (herramientas/fotos-livianas.js).
+  // Las subidas desde el panel las genera Netlify (Image CDN) la primera vez que se piden; los sitios permitidos
   // están en netlify.toml (remote_images). Pocos anchos a propósito: cada uno es una transformación más.
   const ANCHOS = [400, 640];
   const FOTOS_SUBIDAS = (SB.url || "").replace(/\/$/, "") + "/storage/v1/object/public/productos/";
   function livianas(src) {
-    const url = src.startsWith("fotos/") ? "/" + src : sbActivo && src.startsWith(FOTOS_SUBIDAS) ? src : null;
-    return url ? ANCHOS.map(w => `/.netlify/images?url=${encodeURIComponent(url)}&w=${w}&q=75 ${w}w`).join(", ") : "";
+    if (src.startsWith("fotos/")) return src.replace("fotos/", "fotos/mini/");
+    if (!sbActivo || !src.startsWith(FOTOS_SUBIDAS)) return "";
+    return ANCHOS.map(w => `/.netlify/images?url=${encodeURIComponent(src)}&w=${w}&q=75 ${w}w`).join(", ");
   }
+  // Baja de antemano las fotos livianas de unos productos, para que ya estén cuando se abre su categoría
+  const adelantadas = new Set();
+  function adelantarFotos(productos) {
+    if (navigator.connection?.saveData) return; // el cliente pidió ahorrar datos
+    for (const { img } of productos) {
+      if (!img?.startsWith("fotos/") || adelantadas.has(img)) continue;
+      adelantadas.add(img);
+      new Image().src = livianas(img);
+    }
+  }
+  const productosDe = (lineId, subId) => {
+    const l = CAT.find(x => x.id === lineId);
+    return l ? l.subcategorias.filter(s => subId === "todo" || s.id === subId).flatMap(s => s.productos) : [];
+  };
 
   // Sin foto (img: null) o si la imagen no carga: placeholder con el destello de marca
   const PH = '<span class="ph" role="img" aria-label="Foto próximamente"><b>✦</b><small>Foto próximamente</small></span>';
@@ -423,6 +439,8 @@
       closeDrops(link);
       link.setAttribute("aria-expanded", open);
       $("#" + link.getAttribute("aria-controls")).hidden = !open;
+      // Las primeras fotos de cada categoría del menú abierto (la primera es la misma de su botón)
+      if (open) CAT.find(l => "drop-" + l.id === link.getAttribute("aria-controls"))?.subcategorias.forEach(s => adelantarFotos(s.productos.slice(0, 2)));
       return;
     }
     const chip = e.target.closest(".chip");
@@ -436,8 +454,28 @@
   document.querySelectorAll("[data-open-line]").forEach(b =>
     b.addEventListener("click", () => openVitrina(b.dataset.openLine, "todo", b)));
 
+  // Al apoyar el dedo o el mouse en una categoría ya se piden sus primeras fotos, antes de que termine el toque
+  document.addEventListener("pointerover", e => {
+    const b = e.target.closest?.("[data-line][data-sub], [data-open-line]");
+    if (b) adelantarFotos(productosDe(b.dataset.openLine || b.dataset.line, b.dataset.sub || "todo").slice(0, 8));
+  });
+  // Con la página ya cargada, las primeras de cada línea (Mujer, Hombre y Unisex)
+  const adelantarInicio = () => setTimeout(() => CAT.forEach(l => adelantarFotos(productosDe(l.id, "todo").slice(0, 3))), 800);
+  if (document.readyState === "complete") adelantarInicio(); else window.addEventListener("load", adelantarInicio, { once: true });
+
   /* ---------- Vitrina (página de productos) ---------- */
   const vit = $("#vitrina");
+  // Las fotos se piden cuando faltan unas dos pantallas para llegar. loading="lazy" solo no alcanza: la lista
+  // se desplaza dentro de la vitrina y ahí el navegador las pide recién cuando están por verse.
+  const porLlegar = new IntersectionObserver(vistas => vistas.forEach(v => {
+    if (!v.isIntersecting) return;
+    porLlegar.unobserve(v.target);
+    v.target.loading = "eager";
+  }), { root: $(".vitrina__sheet"), rootMargin: "1600px 0px" });
+  function vigilarFotos() {
+    porLlegar.disconnect();
+    $("#vitrina-grid").querySelectorAll("img[loading=lazy]").forEach(i => porLlegar.observe(i));
+  }
   let lastFocus = null;
   let vistaActual = null; // { lineId, subId }
 
@@ -619,6 +657,7 @@
         : sub.productos.map(p => card(p, line, sub)).join("");
     }
     $(".vitrina__sheet").scrollTop = keepScroll ? scroll : 0;
+    vigilarFotos();
     centerActiveTab();
   }
 
@@ -754,6 +793,7 @@
       : `<div class="busq-vacio"><p>No encontramos nada${busq.q.trim() ? ` con “${esc(busq.q.trim())}”` : ""}${busq.oferta ? " en oferta" : ""}. Probá con otra palabra o preguntanos: quizás lo tenemos en el local.</p>
         <a class="btn btn--wa" target="_blank" rel="noopener" href="${waLink(`¡Hola *SP Joyas*! ✨ Estoy buscando: ${busq.q.trim() || "ofertas"}. ¿Tienen algo así?`)}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>Preguntar por WhatsApp</a></div>`;
     $(".vitrina__sheet").scrollTop = keepScroll ? scroll : 0;
+    vigilarFotos();
   }
 
   function abrirBuscador(opener) {
@@ -1971,7 +2011,8 @@
   // Los clientes ven los cambios nuevos sin recargar: se actualiza al volver a la pestaña y cada 60 s
   async function refrescar() {
     if (modoAdmin || document.hidden) return;
-    if (await cargarCatalogo()) rerender();
+    const catalogoAntes = JSON.stringify(CAT);
+    if (await cargarCatalogo() && JSON.stringify(CAT) !== catalogoAntes) rerender(); // si nada cambió, no redibuja las fotos
     const antes = JSON.stringify(OFERTAS);
     await cargarOfertas();
     if (JSON.stringify(OFERTAS) !== antes) { renderOfertas(); rerender(); } // no mueve el carrusel si nada cambió
