@@ -3331,10 +3331,10 @@ const CATALOGO = [
           {
             "codigo": "SP-M-PULS-P20",
             "stock": null,
-            "nombre": "Pulsera de plata 925 · P20",
-            "desc": "Pulsera de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
+            "nombre": "Pulsera de eslabones gruesos",
+            "desc": "Pulsera gruesa de plata 925, con eslabones y detalles en forma de barril. Consultá por WhatsApp medidas y disponibilidad.",
             "precio": 72500,
-            "img": "fotos/mujer/pulseras/sp-m-puls-p20.jpg",
+            "img": "fotos/mujer/pulseras/sp-m-puls-p20-eslabones.jpg",
             "material": "Plata 925"
           },
           {
