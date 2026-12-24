@@ -29,13 +29,14 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
 | `productos.js` | `CONFIG` (WhatsApp, Supabase, oferta de respaldo) y el catálogo de respaldo con fotos |
 | `supabase/setup.sql` | Tablas, permisos (RLS) y datos iniciales. **Se genera** con `herramientas/generar-sql.js` |
 | `prueba/servidor-prueba.js` | Servidor local que simula Supabase para probar sin tocar la base real |
-| `herramientas/` | `generar-sql.js`, `importar-fotos.js` (achica fotos de `fotos-originales/`), `copia-de-seguridad.js`, `optimizar.ps1` |
+| `herramientas/` | `actualizar-respaldo.js` (copia el catálogo de Supabase a `productos.js`), `generar-sql.js`, `importar-fotos.js` (achica fotos de `fotos-originales/`), `copia-de-seguridad.js`, `optimizar.ps1` |
 | `fotos/` | Fotos optimizadas del catálogo, favicon e íconos |
 
 ### Datos: Supabase
 
 - La página lee productos y ofertas de Supabase (API REST `/rest/v1`). Si la base no responde, usa el catálogo
-  de `productos.js`.
+  de `productos.js` y **no muestra ofertas** (para no prometer un precio vencido). Ese respaldo se actualiza con
+  `node herramientas/actualizar-respaldo.js` (solo lee la base) y después se sube; última vez: 24/12/2026.
 - La clave de `productos.js` es la **publishable/anon** y es pública a propósito: la seguridad la dan los permisos
   de `setup.sql` (`public.es_admin()` + RLS + permisos por columna). **Nunca** poner la clave `service_role`/secret
   en el código ni pedirla en el chat.

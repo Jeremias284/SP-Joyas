@@ -27,7 +27,7 @@ const CONFIG = {
 
   // Oferta principal (sección ✦ 07)
   oferta: {
-    // Valores de respaldo: la oferta real se edita desde el panel (se guarda en Supabase)
+    // Solo para el modo de prueba o si no hay base configurada: las ofertas reales se editan desde el panel (Supabase)
     nombre: "Combo Regalo Resuelto",
     descripcion: "El regalo que siempre queda bien, armado, envuelto y con tu dedicatoria. Vos solo lo entregás y te llevás el \"¡me encantó!\".",
     img: "fotos/portada/collar.jpg",
@@ -42,11 +42,11 @@ const CONFIG = {
   }
 };
 
-/* ===== CATÁLOGO GENERADO por herramientas/importar-fotos.js — no editar a mano: se reescribe al importar ===== */
-/* 486 productos importados de fotos-originales/ el 19/12/2026.
+/* ===== CATÁLOGO GENERADO — no editar a mano: se reescribe con herramientas/actualizar-respaldo.js ===== */
+/* Respaldo de 501 productos, copiado de Supabase el 24/12/2026. Se muestra solo si la base no responde.
    Cada producto: codigo, stock (null = sin dato; 0 = sin stock), nombre, desc, precio (null = a consultar),
-   img (foto principal), fotos (todas, si hay más de una), material (sección dentro de la categoría).
-   Precio, stock y descripción se editan desde el panel de administrador (Supabase). */
+   img (foto principal), media (galería, si tiene), material (sección dentro de la categoría).
+   Los productos se editan desde el panel de administrador (Supabase), no acá. */
 const CATALOGO = [
   {
     "id": "mujer",
@@ -231,10 +231,6 @@ const CATALOGO = [
             "desc": "Anillo de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 33000,
             "img": "fotos/mujer/anillos/sp-m-ani-n11.jpg",
-            "fotos": [
-              "fotos/mujer/anillos/sp-m-ani-n11.jpg",
-              "fotos/mujer/anillos/sp-m-ani-n11-2.jpg"
-            ],
             "material": "Plata 925"
           },
           {
@@ -289,10 +285,6 @@ const CATALOGO = [
             "desc": "Anillo de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 39000,
             "img": "fotos/mujer/anillos/sp-m-ani-n17.jpg",
-            "fotos": [
-              "fotos/mujer/anillos/sp-m-ani-n17.jpg",
-              "fotos/mujer/anillos/sp-m-ani-n17-2.jpg"
-            ],
             "material": "Plata 925"
           },
           {
@@ -329,11 +321,6 @@ const CATALOGO = [
             "desc": "Anillo de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 44500,
             "img": "fotos/mujer/anillos/sp-m-ani-n21.jpg",
-            "fotos": [
-              "fotos/mujer/anillos/sp-m-ani-n21.jpg",
-              "fotos/mujer/anillos/sp-m-ani-n21-2.jpg",
-              "fotos/mujer/anillos/sp-m-ani-n21-3.jpg"
-            ],
             "material": "Plata 925"
           },
           {
@@ -343,10 +330,6 @@ const CATALOGO = [
             "desc": "Anillo de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 58900,
             "img": "fotos/mujer/anillos/sp-m-ani-n22.jpg",
-            "fotos": [
-              "fotos/mujer/anillos/sp-m-ani-n22.jpg",
-              "fotos/mujer/anillos/sp-m-ani-n22-2.jpg"
-            ],
             "material": "Plata 925"
           },
           {
@@ -354,7 +337,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Anillo de plata 925 · N23",
             "desc": "Anillo de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 82500,
             "img": "fotos/mujer/anillos/sp-m-ani-n23.jpg",
             "material": "Plata 925"
           },
@@ -363,7 +346,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Anillo de plata 925 · N24",
             "desc": "Anillo de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 72200,
             "img": "fotos/mujer/anillos/sp-m-ani-n24.jpg",
             "material": "Plata 925"
           },
@@ -372,7 +355,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Anillo de plata 925 · N25",
             "desc": "Anillo de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 69900,
             "img": "fotos/mujer/anillos/sp-m-ani-n25.jpg",
             "material": "Plata 925"
           },
@@ -666,7 +649,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N07",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 17500,
+            "precio": 19000,
             "img": "fotos/mujer/aros/sp-m-aroplata-n07.jpg",
             "material": "Plata 925"
           },
@@ -675,7 +658,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N08",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 17500,
+            "precio": 18900,
             "img": "fotos/mujer/aros/sp-m-aroplata-n08.jpg",
             "material": "Plata 925"
           },
@@ -684,7 +667,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N09",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 17500,
+            "precio": 19200,
             "img": "fotos/mujer/aros/sp-m-aroplata-n09.jpg",
             "material": "Plata 925"
           },
@@ -702,7 +685,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N11",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 18500,
+            "precio": 21200,
             "img": "fotos/mujer/aros/sp-m-aroplata-n11.jpg",
             "material": "Plata 925"
           },
@@ -711,7 +694,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N12",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 19500,
+            "precio": 22500,
             "img": "fotos/mujer/aros/sp-m-aroplata-n12.jpg",
             "material": "Plata 925"
           },
@@ -738,7 +721,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N15",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 19500,
+            "precio": 21200,
             "img": "fotos/mujer/aros/sp-m-aroplata-n15.jpg",
             "material": "Plata 925"
           },
@@ -747,7 +730,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N16",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 16900,
+            "precio": 18200,
             "img": "fotos/mujer/aros/sp-m-aroplata-n16.jpg",
             "material": "Plata 925"
           },
@@ -873,7 +856,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N30",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 18500,
+            "precio": 20400,
             "img": "fotos/mujer/aros/sp-m-aroplata-n30.jpg",
             "material": "Plata 925"
           },
@@ -918,7 +901,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N35",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 18500,
+            "precio": 22500,
             "img": "fotos/mujer/aros/sp-m-aroplata-n35.jpg",
             "material": "Plata 925"
           },
@@ -1010,10 +993,6 @@ const CATALOGO = [
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 10500,
             "img": "fotos/mujer/aros/sp-m-aroplata-n45.jpg",
-            "fotos": [
-              "fotos/mujer/aros/sp-m-aroplata-n45.jpg",
-              "fotos/mujer/aros/sp-m-aroplata-n45-2.jpg"
-            ],
             "material": "Plata 925"
           },
           {
@@ -1057,7 +1036,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N50",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 13900,
+            "precio": 14500,
             "img": "fotos/mujer/aros/sp-m-aroplata-n50.jpg",
             "material": "Plata 925"
           },
@@ -1102,7 +1081,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N55",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 18500,
+            "precio": 21500,
             "img": "fotos/mujer/aros/sp-m-aroplata-n55.jpg",
             "material": "Plata 925"
           },
@@ -1111,7 +1090,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N56",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 18500,
+            "precio": 21500,
             "img": "fotos/mujer/aros/sp-m-aroplata-n56.jpg",
             "material": "Plata 925"
           },
@@ -1257,10 +1236,6 @@ const CATALOGO = [
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 11500,
             "img": "fotos/mujer/aros/sp-m-aroplata-n72.jpg",
-            "fotos": [
-              "fotos/mujer/aros/sp-m-aroplata-n72.jpg",
-              "fotos/mujer/aros/sp-m-aroplata-n72-2.jpg"
-            ],
             "material": "Plata 925"
           },
           {
@@ -1351,10 +1326,6 @@ const CATALOGO = [
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 8500,
             "img": "fotos/mujer/aros/sp-m-aroplata-n82.jpg",
-            "fotos": [
-              "fotos/mujer/aros/sp-m-aroplata-n82.jpg",
-              "fotos/mujer/aros/sp-m-aroplata-n82-2.jpg"
-            ],
             "material": "Plata 925"
           },
           {
@@ -1362,7 +1333,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N83",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 14500,
+            "precio": 15900,
             "img": "fotos/mujer/aros/sp-m-aroplata-n83.jpg",
             "material": "Plata 925"
           },
@@ -1389,7 +1360,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N86",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 17500,
+            "precio": 21500,
             "img": "fotos/mujer/aros/sp-m-aroplata-n86.jpg",
             "material": "Plata 925"
           },
@@ -1407,7 +1378,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Aro de plata 925 · N88",
             "desc": "Aro de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 16500,
             "img": "fotos/mujer/aros/sp-m-aroplata-n88.jpg",
             "material": "Plata 925"
           },
@@ -1782,7 +1753,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Cadena de plata 925 · N08",
             "desc": "Cadena de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 3500,
+            "precio": 42900,
             "img": "fotos/mujer/cadenas/sp-m-cadplata-n08.jpg",
             "material": "Plata 925"
           },
@@ -2609,7 +2580,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Marroquinería · M29",
             "desc": "Marroquinería. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 55,
+            "precio": 55000,
             "img": "fotos/mujer/marroquineria/sp-m-m29.jpg"
           },
           {
@@ -3011,6 +2982,74 @@ const CATALOGO = [
         ]
       },
       {
+        "id": "mujer-pilusos",
+        "nombre": "Pilusos",
+        "productos": [
+          {
+            "codigo": "SP-M-PILU-01",
+            "stock": null,
+            "nombre": "Piluso Hood",
+            "desc": "Piluso de tela. Talle único.",
+            "precio": 24500,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/mujer/pilusos/sp-m-pilu-01-1797897886503.jpg"
+          },
+          {
+            "codigo": "SP-M-PILU-02",
+            "stock": null,
+            "nombre": "Piluso Bali",
+            "desc": "Muy práctico.",
+            "precio": 21400,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/mujer/pilusos/sp-m-pilu-02-1797897958750.jpg",
+            "material": "Impermeable"
+          },
+          {
+            "codigo": "SP-M-PILU-03",
+            "stock": null,
+            "nombre": "Piluso Hood",
+            "desc": "Canchero y a la moda.",
+            "precio": 24500,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/mujer/pilusos/sp-m-pilu-03-1797898096884.jpg",
+            "material": "Beige"
+          },
+          {
+            "codigo": "SP-M-PILU-04",
+            "stock": null,
+            "nombre": "Sombrero australiano",
+            "desc": "Canchero.",
+            "precio": 24500,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/mujer/pilusos/sp-m-pilu-04-1797898251024.jpg",
+            "material": "Negro de tela"
+          },
+          {
+            "codigo": "SP-M-PILU-05",
+            "stock": null,
+            "nombre": "Sombrero australiano",
+            "desc": "De tela. Canchero y práctico para lavar.",
+            "precio": 24500,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/mujer/pilusos/sp-m-pilu-05-1797898343848.jpg",
+            "material": "Beige"
+          },
+          {
+            "codigo": "SP-M-PILU-06",
+            "stock": null,
+            "nombre": "Piluso Hood",
+            "desc": "De tela. Fácil de lavar.",
+            "precio": 23900,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/mujer/pilusos/sp-m-pilu-06-1797898444442.jpg",
+            "material": "Gris"
+          },
+          {
+            "codigo": "SP-M-PILU-07",
+            "stock": null,
+            "nombre": "Sombrero australiano",
+            "desc": "Tela lavable.",
+            "precio": 24500,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/mujer/pilusos/sp-m-pilu-07-1797898524418.jpg",
+            "material": "Verde militar"
+          }
+        ]
+      },
+      {
         "id": "mujer-playeros",
         "nombre": "Playeros",
         "productos": [
@@ -3074,11 +3113,7 @@ const CATALOGO = [
             "nombre": "Portatutti · PORTAT03",
             "desc": "Portatutti. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": null,
-            "img": "fotos/mujer/portatutti/sp-m-acces-portat03.jpg",
-            "fotos": [
-              "fotos/mujer/portatutti/sp-m-acces-portat03.jpg",
-              "fotos/mujer/portatutti/sp-m-acces-portat03-2.jpg"
-            ]
+            "img": "fotos/mujer/portatutti/sp-m-acces-portat03.jpg"
           }
         ]
       },
@@ -3091,7 +3126,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Pulsera 08",
             "desc": "Pulsera de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 32000,
             "img": "fotos/mujer/pulseras/sp-m-puls-08.jpg",
             "material": "Plata 925"
           },
@@ -3100,7 +3135,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Pulsera 09",
             "desc": "Pulsera de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 28000,
             "img": "fotos/mujer/pulseras/sp-m-puls-09.jpg",
             "material": "Plata 925"
           },
@@ -3109,7 +3144,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Pulsera 10",
             "desc": "Pulsera de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 28000,
             "img": "fotos/mujer/pulseras/sp-m-puls-10.jpg",
             "material": "Plata 925"
           },
@@ -3118,7 +3153,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Pulsera 11",
             "desc": "Pulsera de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 25500,
             "img": "fotos/mujer/pulseras/sp-m-puls-11.jpg",
             "material": "Plata 925"
           },
@@ -3807,30 +3842,86 @@ const CATALOGO = [
           {
             "codigo": "SP-H-BAND-02",
             "stock": null,
-            "nombre": "Bandolera negra con marca",
+            "nombre": "Morral Kenia",
             "desc": "Bandolera. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 28500,
             "img": "fotos/hombre/bandoleras/sp-h-band-02.jpg"
           },
           {
             "codigo": "SP-H-BAND-03",
             "stock": null,
-            "nombre": "Bandolera verde",
+            "nombre": "Morral Kenia",
             "desc": "Bandolera. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 28500,
             "img": "fotos/hombre/bandoleras/sp-h-band-03.jpg"
           },
           {
             "codigo": "SP-H-BAND-04",
-            "stock": null,
+            "stock": 0,
             "nombre": "Bandolera morral",
             "desc": "Bandolera. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 25000,
-            "img": "fotos/hombre/bandoleras/sp-h-band-04.jpg",
-            "fotos": [
-              "fotos/hombre/bandoleras/sp-h-band-04.jpg",
-              "fotos/hombre/bandoleras/sp-h-band-04-2.jpg"
-            ]
+            "img": "fotos/hombre/bandoleras/sp-h-band-04.jpg"
+          },
+          {
+            "codigo": "SP-H-BAND-05",
+            "stock": null,
+            "nombre": "Morral negro y verde militar",
+            "desc": "Con tira regulable.",
+            "precio": 25400,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/hombre/bandoleras/sp-h-band-05-17979500311710.jpg",
+            "material": "Impermeable"
+          }
+        ]
+      },
+      {
+        "id": "hombre-billeteras",
+        "nombre": "Billeteras",
+        "productos": [
+          {
+            "codigo": "SP-H-BILL-01",
+            "stock": null,
+            "nombre": "Billetera Head",
+            "desc": "Negra",
+            "precio": 19200,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/hombre/billeteras/sp-h-bill-01-17979504186431.jpg",
+            "material": "Eco cuero"
+          },
+          {
+            "codigo": "SP-H-BILL-02",
+            "stock": null,
+            "nombre": "Billetera negra",
+            "desc": "Negra con detalle en naranja y cierre",
+            "precio": 19200,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/hombre/billeteras/sp-h-bill-02-17979504628142.jpg",
+            "material": "Eco cuero"
+          },
+          {
+            "codigo": "SP-H-BILL-03",
+            "stock": null,
+            "nombre": "Billetera",
+            "desc": "Con cierre",
+            "precio": 17900,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/hombre/billeteras/sp-h-bill-03-17979505056683.jpg",
+            "material": "Eco cuero"
+          },
+          {
+            "codigo": "SP-H-BILL-04",
+            "stock": null,
+            "nombre": "Billetera everlast",
+            "desc": "Negra lisa",
+            "precio": 19600,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/hombre/billeteras/sp-h-bill-04-17979505525484.jpg",
+            "material": "Negra"
+          },
+          {
+            "codigo": "SP-H-BILL-05",
+            "stock": null,
+            "nombre": "Billetera Head",
+            "desc": "Negra lisa",
+            "precio": 19500,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/hombre/billeteras/sp-h-bill-05-17979505956545.jpg",
+            "material": "Negra eco cuero"
           }
         ]
       },
@@ -3851,7 +3942,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Gorra hood gris",
             "desc": "Gorra. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 19500,
             "img": "fotos/hombre/gorras/sp-h-gorr-02.jpg"
           },
           {
@@ -3859,7 +3950,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Gorra hood",
             "desc": "Gorra. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 19500,
             "img": "fotos/hombre/gorras/sp-h-gorr-03.jpg"
           },
           {
@@ -3868,11 +3959,7 @@ const CATALOGO = [
             "nombre": "Gorra negra con blanca",
             "desc": "Gorra. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": null,
-            "img": "fotos/hombre/gorras/sp-h-gorr-04.jpg",
-            "fotos": [
-              "fotos/hombre/gorras/sp-h-gorr-04.jpg",
-              "fotos/hombre/gorras/sp-h-gorr-04-2.jpg"
-            ]
+            "img": "fotos/hombre/gorras/sp-h-gorr-04.jpg"
           },
           {
             "codigo": "SP-H-GORR-05",
@@ -3895,7 +3982,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Gorra 07",
             "desc": "Gorra. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 19500,
             "img": "fotos/hombre/gorras/sp-h-gorr-07.jpg"
           },
           {
@@ -3903,7 +3990,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Gorra 08",
             "desc": "Gorra. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 19500,
             "img": "fotos/hombre/gorras/sp-h-gorr-08.jpg"
           },
           {
@@ -3946,34 +4033,26 @@ const CATALOGO = [
         "productos": [
           {
             "codigo": "SP-H-NECE-01",
-            "stock": null,
+            "stock": 0,
             "nombre": "Neceser 01",
             "desc": "Neceser. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 26000,
             "img": "fotos/hombre/neceser/sp-h-nece-01.jpg"
           },
           {
-            "codigo": "SP-H-NECE-02",
-            "stock": null,
-            "nombre": "Neceser 02",
-            "desc": "Neceser. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
-            "img": "fotos/hombre/neceser/sp-h-nece-02.jpg"
-          },
-          {
             "codigo": "SP-H-NECE-03",
             "stock": null,
-            "nombre": "Neceser 03",
+            "nombre": "Neceser TRIP",
             "desc": "Neceser. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 28900,
             "img": "fotos/hombre/neceser/sp-h-nece-03.jpg"
           },
           {
             "codigo": "SP-H-NECE-04",
             "stock": null,
-            "nombre": "Neceser 04",
+            "nombre": "Neceser TRIP NUEVO",
             "desc": "Neceser. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 28900,
             "img": "fotos/hombre/neceser/sp-h-nece-04.jpg"
           },
           {
@@ -3989,8 +4068,17 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Neceser XL",
             "desc": "Neceser. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 27000,
+            "precio": 29200,
             "img": "fotos/hombre/neceser/sp-h-nece-06.jpg"
+          },
+          {
+            "codigo": "SP-H-NECE-07",
+            "stock": null,
+            "nombre": "Neceser",
+            "desc": "Con cierre",
+            "precio": 27800,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/hombre/neceser/sp-h-nece-07-17979503329260.jpg",
+            "material": "Eco cuero"
           }
         ]
       },
@@ -4009,65 +4097,65 @@ const CATALOGO = [
           {
             "codigo": "SP-H-PILU-02",
             "stock": null,
-            "nombre": "Piluso 02",
+            "nombre": "Sombrero Australiano",
             "desc": "Piluso. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 24500,
             "img": "fotos/hombre/pilusos/sp-h-pilu-02.jpg"
           },
           {
             "codigo": "SP-H-PILU-03",
             "stock": null,
-            "nombre": "Piluso 03",
+            "nombre": "Sombrero australiano",
             "desc": "Piluso. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 24500,
             "img": "fotos/hombre/pilusos/sp-h-pilu-03.jpg"
           },
           {
             "codigo": "SP-H-PILU-04",
             "stock": null,
-            "nombre": "Piluso 04",
+            "nombre": "Piluso bali impermeable",
             "desc": "Piluso. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 21500,
             "img": "fotos/hombre/pilusos/sp-h-pilu-04.jpg"
           },
           {
             "codigo": "SP-H-PILU-05",
             "stock": null,
-            "nombre": "Piluso 05",
+            "nombre": "Piluso bali beige",
             "desc": "Piluso. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 21500,
             "img": "fotos/hombre/pilusos/sp-h-pilu-05.jpg"
           },
           {
             "codigo": "SP-H-PILU-06",
             "stock": null,
-            "nombre": "Piluso 06",
+            "nombre": "Piluso bali negro",
             "desc": "Piluso. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 21500,
             "img": "fotos/hombre/pilusos/sp-h-pilu-06.jpg"
           },
           {
             "codigo": "SP-H-PILU-07",
             "stock": null,
-            "nombre": "Piluso 07",
+            "nombre": "Sombrero australiano beige",
             "desc": "Piluso. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 24500,
             "img": "fotos/hombre/pilusos/sp-h-pilu-07.jpg"
           },
           {
             "codigo": "SP-H-PILU-08",
             "stock": null,
-            "nombre": "Piluso 08",
+            "nombre": "Sombrero australiano negro",
             "desc": "Piluso. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
-            "img": "fotos/hombre/pilusos/sp-h-pilu-08.jpg"
+            "precio": 24500,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/hombre/pilusos/sp-h-pilu-08-1797899455817.jpg"
           },
           {
             "codigo": "SP-H-PILU-09",
             "stock": null,
-            "nombre": "Piluso 09",
+            "nombre": "Sombrero australiano",
             "desc": "Piluso. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 24500,
             "img": "fotos/hombre/pilusos/sp-h-pilu-09.jpg"
           },
           {
@@ -4075,7 +4163,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Piluso 10",
             "desc": "Piluso. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 24500,
             "img": "fotos/hombre/pilusos/sp-h-pilu-10.jpg"
           },
           {
@@ -4097,9 +4185,9 @@ const CATALOGO = [
           {
             "codigo": "SP-H-PILU-13",
             "stock": null,
-            "nombre": "Piluso 13",
+            "nombre": "Sombrero australiano verde militar",
             "desc": "Piluso. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 24500,
             "img": "fotos/hombre/pilusos/sp-h-pilu-13.jpg"
           }
         ]
@@ -4121,19 +4209,15 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Riñonera",
             "desc": "Riñonera. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 22000,
-            "img": "fotos/hombre/rinoneras/sp-h-rino-02.jpg",
-            "fotos": [
-              "fotos/hombre/rinoneras/sp-h-rino-02.jpg",
-              "fotos/hombre/rinoneras/sp-h-rino-02-2.jpg"
-            ]
+            "precio": 24500,
+            "img": "fotos/hombre/rinoneras/sp-h-rino-02.jpg"
           },
           {
             "codigo": "SP-H-RINO-03",
             "stock": null,
             "nombre": "Riñonera",
             "desc": "Riñonera. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 25000,
+            "precio": null,
             "img": "fotos/hombre/rinoneras/sp-h-rino-03.jpg"
           },
           {
@@ -4143,6 +4227,24 @@ const CATALOGO = [
             "desc": "Riñonera. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 45000,
             "img": "fotos/hombre/rinoneras/sp-m-m46-b.jpg"
+          },
+          {
+            "codigo": "SP-H-RINO-04",
+            "stock": null,
+            "nombre": "Riñonera negra",
+            "desc": "Canchera",
+            "precio": 27500,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/hombre/rinoneras/sp-h-rino-04-1797899606900.jpg",
+            "material": "Tela"
+          },
+          {
+            "codigo": "SP-H-RINO-05",
+            "stock": null,
+            "nombre": "Riñonera negra",
+            "desc": "Práctica y regulable",
+            "precio": 28500,
+            "img": "https://kmtfyvrgtkrprbbfvwpw.supabase.co/storage/v1/object/public/productos/hombre/rinoneras/sp-h-rino-05-1797899699787.jpg",
+            "material": "Eco cuero"
           }
         ]
       }
@@ -4163,11 +4265,7 @@ const CATALOGO = [
             "nombre": "Anillo personalizado · APERS01",
             "desc": "Anillo personalizado. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 117500,
-            "img": "fotos/unisex/anillos-personalizados/sp-m-apers01.jpg",
-            "fotos": [
-              "fotos/unisex/anillos-personalizados/sp-m-apers01.jpg",
-              "fotos/unisex/anillos-personalizados/sp-m-apers01-2.jpg"
-            ]
+            "img": "fotos/unisex/anillos-personalizados/sp-m-apers01.jpg"
           },
           {
             "codigo": "SP-M-APERS02",
@@ -4183,13 +4281,7 @@ const CATALOGO = [
             "nombre": "Anillo personalizado · UPERSONAL",
             "desc": "Anillo personalizado. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": null,
-            "img": "fotos/unisex/anillos-personalizados/sp-upersonal.jpg",
-            "fotos": [
-              "fotos/unisex/anillos-personalizados/sp-upersonal.jpg",
-              "fotos/unisex/anillos-personalizados/sp-upersonal-2.jpg",
-              "fotos/unisex/anillos-personalizados/sp-upersonal-3.jpg",
-              "fotos/unisex/anillos-personalizados/sp-upersonal-4.jpg"
-            ]
+            "img": "fotos/unisex/anillos-personalizados/sp-upersonal.jpg"
           }
         ]
       },

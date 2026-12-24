@@ -41,8 +41,9 @@
   const LINEAS = CATALOGO.map(l => ({ id: l.id, nombre: l.nombre, bajada: l.bajada }));
   const LETRA = { mujer: "M", hombre: "H", unisex: "U" };
 
-  // Ofertas del día: se declaran acá porque el menú las usa. Respaldo: la de productos.js
-  const ofertaDeConfig = CONFIG.oferta ? [{
+  // Ofertas del día: se declaran acá porque el menú las usa. La de productos.js se usa solo si no hay base configurada:
+  // si la base no responde, no se muestra ninguna (una oferta vieja sería un precio que ya no vale)
+  const ofertaDeConfig = CONFIG.oferta && !sbActivo ? [{
     id: null, nombre: CONFIG.oferta.nombre, descripcion: CONFIG.oferta.descripcion || "", incluye: CONFIG.oferta.incluye || [],
     precio_separado: CONFIG.oferta.precioSeparado ?? null, precio: CONFIG.oferta.precioCombo ?? null, img: CONFIG.oferta.img || null
   }] : [];
@@ -841,8 +842,7 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !vit.hidden && !$("#admin-login").open && !$("#nuevo-dlg").open && !visor.open) closeVitrina(); });
 
   /* ---------- Ofertas del día ---------- */
-  // Se leen de Supabase (tabla "ofertas", pueden ser varias). Si todavía no existe,
-  // se usa la tabla vieja "oferta" (una sola) y, si tampoco, la de productos.js.
+  // Se leen de Supabase (tabla "ofertas", pueden ser varias). Si la base no responde, la sección no se muestra.
   // Ofertas ocultas (activo = false): Supabase no se las manda a los compradores;
   // el administrador, con su sesión, las recibe igual para poder volver a mostrarlas.
   const visibleOf = o => o.activo !== false;
@@ -852,12 +852,8 @@
       const t = modoAdmin ? await token() : undefined;
       const filas = await sb("/rest/v1/ofertas?select=*&order=orden.asc,id.asc", { token: t });
       if (Array.isArray(filas)) { OFERTAS = modoAdmin ? filas : filas.filter(visibleOf); ofertasEnBase = true; return; }
-    } catch { /* tabla nueva todavía no creada */ }
+    } catch { /* sin conexión: quedan las que ya estaban cargadas */ }
     ofertasEnBase = false;
-    try {
-      const vieja = await sb("/rest/v1/oferta?select=nombre,descripcion,incluye,precio_separado,precio,img&id=eq.1");
-      if (vieja && vieja[0]) OFERTAS = [{ id: null, ...vieja[0] }];
-    } catch { /* queda la de productos.js */ }
   }
 
   const track = $("#offers-track");

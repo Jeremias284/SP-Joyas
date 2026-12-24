@@ -171,6 +171,17 @@ Crea `copias-de-seguridad/AAAA-MM-DD_HH-MM/` con:
 
 Esa carpeta queda solo en tu PC (no se sube a GitHub). Conviene copiarla también a Drive o a un pendrive.
 
+### Catálogo de respaldo de la página
+
+Si Supabase no responde, los clientes ven una copia del catálogo guardada en `productos.js` (sin las ofertas). Para que
+no quede con precios viejos, actualizala después de cambiar varios precios:
+
+```
+node herramientas/actualizar-respaldo.js
+```
+
+No pide contraseña y no cambia nada en Supabase. Después hay que subir el cambio a GitHub para que se publique.
+
 ---
 
 ## Preguntas frecuentes
