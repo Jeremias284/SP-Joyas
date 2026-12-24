@@ -4,6 +4,10 @@
   command = "rm -rf dist && mkdir -p dist && cp -r index.html styles.css app.js productos.js favicon.ico fotos dist/"
   publish = "dist"
 
+# Versiones livianas de las fotos (/.netlify/images): además de las de fotos/, permite las subidas desde el panel
+[images]
+  remote_images = ['https://kmtfyvrgtkrprbbfvwpw\.supabase\.co/storage/v1/object/public/productos/.*']
+
 # Las fotos no cambian de nombre: se guardan en caché una semana
 [[headers]]
   for = "/fotos/*"

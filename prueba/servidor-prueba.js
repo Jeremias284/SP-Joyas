@@ -117,6 +117,14 @@ http.createServer(async (req, res) => {
     return res.end(f.b);
   }
 
+  /* --- Fotos livianas de Netlify: acá se entrega la original. Con SIN_LIVIANAS=1 falla, para probar el respaldo --- */
+  if (u.pathname === "/.netlify/images") {
+    const orig = (u.searchParams.get("url") || "").replace(`http://localhost:${PORT}`, "");
+    if (process.env.SIN_LIVIANAS || !/^\/(fotos|storage\/v1\/object\/public\/productos)\//.test(orig)) { res.writeHead(404); return res.end("404"); }
+    res.writeHead(302, { Location: encodeURI(orig) });
+    return res.end();
+  }
+
   /* --- Simulación de Supabase --- */
   if (u.pathname.startsWith("/auth/") || u.pathname.startsWith("/rest/") || u.pathname.startsWith("/storage/")) {
     if (req.headers.apikey !== KEY) return json(res, 401, { message: "Invalid API key" });

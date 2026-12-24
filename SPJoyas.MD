@@ -94,10 +94,19 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
   (misma `updated_at`): ese valor es de relleno y no se anuncia (`stockDeRelleno` en `construirCatalogo`). Al guardar el
   producto desde el panel pasa a contar como confirmado. Los personalizados nunca lo muestran.
 
+### Fotos livianas
+
+- Las tarjetas, el logo y la portada muestran versiones livianas (400 y 640 px) que genera Netlify Image CDN (`/.netlify/images`,
+  `livianas` en `app.js`). El visor usa la original, y si la liviana falla se carga la original. Los sitios permitidos están en
+  `netlify.toml` (`remote_images`). Plan de Netlify: Free Legacy (100 GB y 300 minutos de build por mes, no usa créditos).
+- El modo de prueba entrega la original; con `SIN_LIVIANAS=1` simula que la función está caída.
+
 ### Datos del local
 
 - Dirección, horarios e Instagram salen de `CONFIG` en `productos.js` y se muestran en el pie; la dirección (con link a Google
-  Maps), también en la garantía de las ofertas. Faltan los horarios: por ahora dice que se consultan por WhatsApp.
+  Maps), también en la garantía de las ofertas. El local **no tiene horarios fijos**: se consultan por WhatsApp
+  (decisión del usuario, no pedirlos de nuevo).
+- Los productos sin precio quedan así a propósito, con el aviso "Consultá el precio con la vendedora".
 
 ### Buscador
 

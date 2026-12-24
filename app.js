@@ -110,12 +110,28 @@
       return false;
     }
   }
+  // Las ofertas se piden al mismo tiempo que el catálogo, para que aparezcan antes (las usa cargarOfertas)
+  const RUTA_OFERTAS = "/rest/v1/ofertas?select=*&order=orden.asc,id.asc";
+  let ofertasPedidas = sbActivo ? sb(RUTA_OFERTAS) : null;
+  ofertasPedidas?.catch(() => {}); // si falla, lo resuelve cargarOfertas
   await cargarCatalogo();
+
+  // Versiones livianas de las fotos para las tarjetas: las genera Netlify (Image CDN) a partir de la original.
+  // La original se usa en el visor, y también si la liviana no carga (onerror en imgTag). Los sitios permitidos
+  // están en netlify.toml (remote_images). Pocos anchos a propósito: cada uno es una transformación más.
+  const ANCHOS = [400, 640];
+  const FOTOS_SUBIDAS = (SB.url || "").replace(/\/$/, "") + "/storage/v1/object/public/productos/";
+  function livianas(src) {
+    const url = src.startsWith("fotos/") ? "/" + src : sbActivo && src.startsWith(FOTOS_SUBIDAS) ? src : null;
+    return url ? ANCHOS.map(w => `/.netlify/images?url=${encodeURIComponent(url)}&w=${w}&q=75 ${w}w`).join(", ") : "";
+  }
 
   // Sin foto (img: null) o si la imagen no carga: placeholder con el destello de marca
   const PH = '<span class="ph" role="img" aria-label="Foto próximamente"><b>✦</b><small>Foto próximamente</small></span>';
-  const imgTag = (src, alt) => src
-    ? `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" onerror="this.outerHTML='${PH.replace(/"/g, "&quot;")}'">`
+  // "medida" es el ancho con que se ve la foto: con eso el navegador elige qué versión liviana bajar.
+  // srcset y sizes van antes de src para que no empiece a bajar la original.
+  const imgTag = (src, alt, medida = "(max-width: 600px) 92vw, 345px") => src
+    ? `<img loading="lazy"${livianas(src) ? ` srcset="${esc(livianas(src))}" sizes="${medida}"` : ""} src="${esc(src)}" alt="${esc(alt)}" onerror="if(this.srcset)this.removeAttribute('srcset');else this.outerHTML='${PH.replace(/"/g, "&quot;")}'">`
     : PH;
   const firstImg = sub => (sub.productos.find(p => p.img) || {}).img;
 
@@ -375,7 +391,7 @@
           </button>
           ${line.subcategorias.map(sub => `
             <button class="chip" data-line="${line.id}" data-sub="${sub.id}">
-              ${imgTag(firstImg(sub), sub.nombre)}
+              ${imgTag(firstImg(sub), sub.nombre, "100px")}
               <span class="chip__txt"><strong>${esc(sub.nombre)}</strong><small>${modelos(sub.productos.length)}</small><small class="chip__from">${desde(sub)}</small></span>
             </button>`).join("")}
         </div>
@@ -852,7 +868,9 @@
     if (!sbActivo) return;
     try {
       const t = modoAdmin ? await token() : undefined;
-      const filas = await sb("/rest/v1/ofertas?select=*&order=orden.asc,id.asc", { token: t });
+      const pedidas = modoAdmin ? null : ofertasPedidas; // el pedido del comienzo se usa una sola vez
+      ofertasPedidas = null;
+      const filas = await (pedidas || sb(RUTA_OFERTAS, { token: t }));
       if (Array.isArray(filas)) { OFERTAS = modoAdmin ? filas : filas.filter(visibleOf); ofertasEnBase = true; return; }
     } catch { /* sin conexión: quedan las que ya estaban cargadas */ }
     ofertasEnBase = false;
@@ -957,7 +975,7 @@
         <div class="offer__inc">
           <p class="offer__inc-tit">Incluye ${d.items.length} producto${d.items.length > 1 ? "s" : ""}</p>
           ${fotos
-            ? `<div class="offer__thumbs">${visibles.map(i => `<button type="button" class="offer__thumb" data-ver-combo="${idx}" title="${esc(i.nombre)}">${i.img ? imgTag(i.img, i.nombre) : "<b>✦</b>"}<small>${esc(i.nombre)}</small></button>`).join("")}${resto ? `<button type="button" class="offer__thumb offer__thumb--mas" data-ver-combo="${idx}"><b>+${resto}</b><small>más</small></button>` : ""}</div>`
+            ? `<div class="offer__thumbs">${visibles.map(i => `<button type="button" class="offer__thumb" data-ver-combo="${idx}" title="${esc(i.nombre)}">${i.img ? imgTag(i.img, i.nombre, "100px") : "<b>✦</b>"}<small>${esc(i.nombre)}</small></button>`).join("")}${resto ? `<button type="button" class="offer__thumb offer__thumb--mas" data-ver-combo="${idx}"><b>+${resto}</b><small>más</small></button>` : ""}</div>`
             : `<ul class="offer__list">${visibles.map(i => `<li>${esc(i.nombre)}</li>`).join("")}${resto ? `<li>y ${resto} más</li>` : ""}</ul>`}
           <button type="button" class="offer__ver" data-ver-combo="${idx}">Ver qué incluye →</button>
         </div>`;
@@ -996,7 +1014,7 @@
     $("#cd-lead").textContent = o.descripcion;
     $("#cd-items").innerHTML = d.items.map(i => `
       <li class="cd-item">
-        <div class="cd-item__img"${i.img ? ` data-ver-item="${esc(i.img)}" role="button" tabindex="0" aria-label="Ver foto de ${esc(i.nombre)}"` : ""}>${i.img ? imgTag(i.img, i.nombre) : "<b>✦</b>"}</div>
+        <div class="cd-item__img"${i.img ? ` data-ver-item="${esc(i.img)}" role="button" tabindex="0" aria-label="Ver foto de ${esc(i.nombre)}"` : ""}>${i.img ? imgTag(i.img, i.nombre, "100px") : "<b>✦</b>"}</div>
         <div class="cd-item__txt">
           <strong>${esc(i.nombre)}</strong>
           ${i.detalle ? `<span>${esc(i.detalle)}</span>` : ""}
@@ -1341,7 +1359,8 @@
     const ruta = `${carpeta}/${codigo.toLowerCase()}-${Date.now()}${rutaN++ % 100}.${ext}`;
     const base = SB.url.replace(/\/$/, "") + "/storage/v1/object";
     const r = await fetch(`${base}/productos/${ruta}`, {
-      method: "POST", headers: { apikey: SB.anonKey, Authorization: `Bearer ${t}`, "Content-Type": tipo }, body: blob
+      method: "POST", headers: { apikey: SB.anonKey, Authorization: `Bearer ${t}`, "Content-Type": tipo,
+        "Cache-Control": "max-age=31536000" }, body: blob // cada archivo tiene un nombre único: se puede recordar un año
     });
     if (!r.ok) {
       const d = await r.json().catch(() => ({}));
