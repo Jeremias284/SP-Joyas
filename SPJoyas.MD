@@ -53,12 +53,11 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
 
 ### Modo administrador
 
-- No hay botón visible para los clientes. Se entra solo con la dirección **spjoyas.com.ar/#gestion-spj**;
-  la palabra se borra de la barra al abrir.
-- La sesión (email + contraseña de Supabase) se guarda en `localStorage` (`spj_sesion`), pero
-  **spjoyas.com.ar sola siempre abre como cliente**. Una marca en `sessionStorage` (`spj_pestana_admin`) mantiene
-  el modo administrador solo al **recargar** (F5); escribir la dirección en esa pestaña abre como cliente. Con la sesión guardada, la dirección secreta entra sin
-  pedir contraseña. "Salir" cierra la sesión del todo.
+- No hay botón visible para los clientes. Se entra solo con la dirección **spjoyas.com.ar/#gestion-spj**, que queda en la
+  barra mientras se está en modo administrador (`ponerDireccion`); al salir o cancelar el ingreso vuelve a spjoyas.com.ar.
+- La sesión (email + contraseña de Supabase) se guarda en `localStorage` (`spj_sesion`): con ella, la dirección secreta entra
+  sin pedir contraseña, también al recargar. **spjoyas.com.ar sola siempre abre como cliente**, aunque haya sesión.
+  "Salir" cierra la sesión del todo.
 - **Categorías:** no hay tabla propia; salen del campo `categoria` de los productos. "+ Nueva categoría" (pestaña del
   catálogo, solo para el administrador) la crea junto con su primer producto; sin productos, desaparece.
 - La vendedora puede: editar precio, stock y descripción; crear categorías; crear y borrar productos; cambiar fotos; crear, editar,
@@ -83,6 +82,12 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
   también su `codigo`. En el catálogo esos productos muestran "✦ En oferta" (con el precio de la oferta) o "✦ En combo", y
   "Ver la oferta" lleva a la tarjeta. Al ocultar o borrar la oferta, el cartel se va solo. En el panel, las ofertas sin
   producto dicen "sin enlazar".
+
+### Cartel de stock
+
+- "¡Última unidad!" sale solo si el stock 1 está confirmado. El 21/12/2026 se cargó stock 1 a 450 productos de una vez
+  (misma `updated_at`): ese valor es de relleno y no se anuncia (`stockDeRelleno` en `construirCatalogo`). Al guardar el
+  producto desde el panel pasa a contar como confirmado. Los personalizados nunca lo muestran.
 
 ### Buscador
 

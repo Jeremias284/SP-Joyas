@@ -99,6 +99,9 @@ supabase: {
    - **🗑 Eliminar**: lo borra **definitivamente** (pide confirmación y no se puede deshacer).
    - **Precio** (en pesos, sin puntos). Vacío = "Consultar precio".
    - **Stock**: con **−** y **+** o escribiendo el número. **0 = Sin stock**: el producto se ve gris y se desactiva WhatsApp.
+     - **1 = "¡Última unidad!"**. A la mayoría de los productos se les cargó 1 de una sola vez, sin contarlos: esos no
+       muestran el cartel. Para mostrarlo, tocá **+** y después **−** (queda en 1) y **Guardar**.
+     - Al guardar **cualquier** cambio de un producto, su stock pasa a contar como revisado: fijate que sea el real.
    - **Descripción** (hasta 400 caracteres).
 4. Lo que cambiaste se marca en dorado ("sin guardar"). Tocá **Guardar**.
 5. Los clientes ven los cambios al entrar o, si ya tienen la página abierta, en menos de un minuto.

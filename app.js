@@ -15,9 +15,9 @@
   const SB = CONFIG.supabase || {};
   const sbActivo = !!(SB.url && SB.anonKey);
   const SESION_KEY = "spj_sesion";
-  // Marca de "esta pestaña está en modo administrador": dura solo mientras la pestaña esté abierta.
-  // Así spjoyas.com.ar siempre abre como cliente; al modo administrador se entra con la dirección secreta.
-  const PESTANA_ADMIN = "spj_pestana_admin";
+  // Dirección del panel: spjoyas.com.ar/#gestion-spj. Queda a la vista mientras se está en modo administrador;
+  // spjoyas.com.ar sola siempre abre como cliente.
+  const ACCESO_SECRETO = "#gestion-spj";
 
   async function sb(ruta, { method = "GET", body, token, prefer } = {}) {
     const headers = { apikey: SB.anonKey };
@@ -53,6 +53,10 @@
   function construirCatalogo(filas) {
     const lineas = LINEAS.map(l => ({ ...l, subcategorias: [] }));
     const porLinea = new Map(lineas.map(l => [l.id, l]));
+    // Stock 1 puesto a muchos productos de una sola vez (misma fecha exacta de edición): es un valor de relleno,
+    // nadie contó esas unidades. No se anuncia "¡Última unidad!" hasta que se guarde el producto desde el panel.
+    const porFecha = new Map();
+    for (const f of filas) if (f.stock === 1 && f.updated_at) porFecha.set(f.updated_at, (porFecha.get(f.updated_at) || 0) + 1);
     for (const f of filas) {
       const l = porLinea.get(f.linea);
       if (!l || !f.categoria) continue;
@@ -61,7 +65,7 @@
       if (!s) l.subcategorias.push(s = { id, nombre: f.categoria, productos: [] });
       s.productos.push({
         codigo: f.codigo, nombre: f.nombre || f.codigo, desc: f.descripcion, precio: f.precio,
-        stock: f.stock, img: f.img, material: f.material, orden: f.orden, activo: f.activo !== false,
+        stock: f.stock, stockDeRelleno: f.stock === 1 && porFecha.get(f.updated_at) > 5, img: f.img, material: f.material, orden: f.orden, activo: f.activo !== false,
         media: Array.isArray(f.media) ? f.media : []
       });
     }
@@ -428,7 +432,7 @@
   function stockBadge(p, personalizado = esPersonalizado(subDe(p))) {
     if (typeof p.stock !== "number") return "";
     if (p.stock === 0) return `<span class="stock stock--out">Sin stock</span>`;
-    if (personalizado) return "";
+    if (personalizado || p.stockDeRelleno) return "";
     if (p.stock <= 3) return `<span class="stock stock--low">¡${p.stock === 1 ? "Última unidad" : `Últimas ${p.stock}`}!</span>`;
     return `<span class="stock stock--ok">${p.stock} disponibles</span>`;
   }
@@ -1112,9 +1116,15 @@
     }
   }
 
+  // Pone o saca "#gestion-spj" de la barra de direcciones sin recargar ni sumar pasos al historial.
+  // La marca "panel" distingue volver con "atrás" de escribir la dirección (ver hashchange)
+  function ponerDireccion(admin) {
+    const { panel: _, ...estado } = history.state || {};
+    history.replaceState(admin ? { ...estado, panel: true } : estado, "", location.pathname + location.search + (admin ? ACCESO_SECRETO : ""));
+  }
   async function setModoAdmin(on) {
     modoAdmin = on;
-    try { on ? sessionStorage.setItem(PESTANA_ADMIN, "1") : sessionStorage.removeItem(PESTANA_ADMIN); } catch { /* navegador sin sessionStorage */ }
+    ponerDireccion(on);
     document.body.classList.toggle("is-admin", on);
     bar.hidden = !on;
     $("#admin-new").hidden = !(on && catalogoEnBase);
@@ -1168,11 +1178,8 @@
 
   // Entrar: no hay botón a la vista de los clientes. El ingreso se abre solo
   // con la dirección secreta  spjoyas.com.ar/#gestion-spj  (guardala en favoritos).
-  const ACCESO_SECRETO = "#gestion-spj";
   async function abrirLogin() {
-    if (location.hash !== ACCESO_SECRETO) return;
-    history.replaceState(null, "", location.pathname + location.search); // borra la palabra de la barra
-    if (modoAdmin) return toast("Ya estás en modo administrador.");
+    if (location.hash !== ACCESO_SECRETO || modoAdmin || loginDlg.open) return;
     // Con la sesión guardada en este navegador entra directo, sin volver a pedir la contraseña
     if (sbActivo && leerSesion()) {
       try {
@@ -1187,7 +1194,18 @@
     $("#admin-pass").value = "";
     $("#admin-email").focus();
   }
-  window.addEventListener("hashchange", abrirLogin);
+  window.addEventListener("hashchange", () => {
+    // Después de "Salir", el botón "atrás" puede traer de vuelta la dirección del panel: no vuelve a pedir el ingreso
+    if (location.hash === ACCESO_SECRETO && !modoAdmin && history.state?.panel) return ponerDireccion(false);
+    abrirLogin();
+  });
+  // Si se cierra el ingreso sin entrar, la dirección vuelve a ser la de los clientes
+  loginDlg.addEventListener("close", () => { if (!modoAdmin) ponerDireccion(false); });
+  // En el panel, los accesos internos (#inicio, #oferta) bajan hasta la sección sin cambiar la dirección
+  document.addEventListener("click", e => {
+    const a = modoAdmin && e.target.closest('a[href^="#"]'), destino = a && a.hash.length > 1 && document.getElementById(a.hash.slice(1));
+    if (destino) { e.preventDefault(); destino.scrollIntoView(); }
+  });
   $("#admin-cancel").addEventListener("click", () => loginDlg.close());
   $("#admin-form").addEventListener("submit", async e => {
     e.preventDefault();
@@ -1237,6 +1255,7 @@
     }
     if (campo === "nombre") card.querySelector("h3").textContent = valor;
     if (campo === "stock") {
+      p.stockDeRelleno = false; // lo acaba de confirmar la vendedora
       card.classList.toggle("product--out", valor === 0);
       card.querySelector(".stock")?.remove();
       card.querySelector(".product__media").insertAdjacentHTML("beforeend", stockBadge(p));
@@ -1870,22 +1889,8 @@
   // Aviso si se cierra la página con cambios sin guardar
   window.addEventListener("beforeunload", e => { if (cantPendientes()) { e.preventDefault(); e.returnValue = ""; } });
 
-  // spjoyas.com.ar abre siempre como cliente. Solo si se RECARGÓ la página (F5 / botón recargar) y esta
-  // pestaña estaba en modo administrador, sigue en ese modo. Escribir la dirección, entrar desde un link
-  // o volver atrás abre como cliente aunque la pestaña haya estado en modo administrador antes.
-  const recargo = (performance.getEntriesByType?.("navigation")[0] || {}).type === "reload";
-  let pestanaAdmin = false;
-  try {
-    pestanaAdmin = recargo && sessionStorage.getItem(PESTANA_ADMIN) === "1";
-    if (!pestanaAdmin) sessionStorage.removeItem(PESTANA_ADMIN);
-  } catch { /* sin sessionStorage */ }
-  if (sbActivo && pestanaAdmin && leerSesion()) {
-    try {
-      const t = await token();
-      if (t && await esAdministrador(t)) setModoAdmin(true);
-      else borrarSesion();
-    } catch { /* sin conexión: queda como cliente */ }
-  }
+  // El modo administrador depende solo de la dirección: spjoyas.com.ar abre como cliente y
+  // spjoyas.com.ar/#gestion-spj (también al recargar) entra al panel.
   abrirLogin(); // si se entró con la dirección secreta
 
   // Los clientes ven los cambios nuevos sin recargar: se actualiza al volver a la pestaña y cada 60 s
