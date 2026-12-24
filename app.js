@@ -530,7 +530,7 @@
                 <button type="button" class="adm__del" data-eliminar>🗑 Eliminar</button>
               </div>` : ""}
               <label class="adm__f"><span>Precio ($)</span>
-                <input type="number" min="0" step="100" inputmode="numeric" data-field="precio" value="${p.precio ?? ""}" placeholder="A consultar"></label>
+                <input type="number" min="0" step="1" inputmode="numeric" data-field="precio" value="${p.precio ?? ""}" placeholder="A consultar"></label>
               <div class="adm__f"><span>Stock</span>
                 <div class="adm__stock">
                   <button type="button" data-step="-1" aria-label="Restar una unidad">−</button>
@@ -1257,13 +1257,21 @@
     }
   });
 
+  // "21.950" escrito con punto es 21950 (el navegador lo tomaría como 21,95)
+  const sinPuntoDeMiles = v => /^\d{1,3}\.\d{3}$/.test(v) ? v.replace(".", "") : v;
+  document.addEventListener("change", e => {
+    if (!e.target.matches?.('#np-precio, #of-precio, #of-antes, [data-k="precio"], [data-field="precio"]')) return;
+    const v = sinPuntoDeMiles(e.target.value);
+    if (v !== e.target.value) { e.target.value = v; e.target.dispatchEvent(new Event("input", { bubbles: true })); }
+  }, true);
+
   // Editar: cada cambio se guarda en "pendientes" hasta tocar "Guardar"
   function registrarCambio(input) {
     const box = input.closest(".adm");
     const codigo = box.dataset.codigo;
     const p = buscar(codigo);
     const campo = input.dataset.field;
-    let valor = input.value;
+    let valor = campo === "precio" ? sinPuntoDeMiles(input.value) : input.value;
     if (campo === "precio" || campo === "stock") {
       valor = String(valor).trim() === "" ? null : Math.max(0, Math.round(Number(valor)));
       if (valor !== null && !Number.isFinite(valor)) return;
@@ -1605,7 +1613,7 @@
         <div class="cb-item__datos">
           <input data-k="nombre" value="${esc(it.nombre)}" maxlength="80" placeholder="Nombre (ej: Anillo de plata 925)">
           <input data-k="detalle" value="${esc(it.detalle)}" maxlength="160" placeholder="Características (material, medida, color…)">
-          <input data-k="precio" value="${it.precio ?? ""}" type="number" min="0" step="100" inputmode="numeric" placeholder="Precio suelto $ (opcional)">
+          <input data-k="precio" value="${it.precio ?? ""}" type="number" min="0" step="1" inputmode="numeric" placeholder="Precio suelto $ (opcional)">
         </div>
         <button type="button" class="cb-item__quitar" data-quitar aria-label="Quitar ${esc(it.nombre || "producto")}">✕</button>
       </div>`).join("");

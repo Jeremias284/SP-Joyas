@@ -256,7 +256,7 @@
           <input id="np-material" type="text" maxlength="40" list="np-materiales" placeholder="Ej: Plata 925"></label>
         <datalist id="np-materiales"></datalist>
         <label class="admin-login__field"><span>Precio ($)</span>
-          <input id="np-precio" type="number" min="0" step="100" inputmode="numeric" placeholder="A consultar"></label>
+          <input id="np-precio" type="number" min="0" step="1" inputmode="numeric" placeholder="A consultar"></label>
         <label class="admin-login__field"><span>Stock</span>
           <input id="np-stock" type="number" min="0" step="1" inputmode="numeric" placeholder="Sin dato"></label>
         <label class="admin-login__field np-full"><span>Descripción</span>
@@ -300,10 +300,10 @@
           </div>
         </div>
         <label class="admin-login__field"><span>Precio antes ($) <small>(tachado)</small></span>
-          <input id="of-antes" type="number" min="0" step="100" inputmode="numeric" placeholder="Opcional">
+          <input id="of-antes" type="number" min="0" step="1" inputmode="numeric" placeholder="Opcional">
           <small id="of-antes-ayuda" class="cb-ayuda"></small></label>
         <label class="admin-login__field"><span>Precio de la oferta ($)</span>
-          <input id="of-precio" type="number" min="0" step="100" inputmode="numeric" placeholder="A consultar"></label>
+          <input id="of-precio" type="number" min="0" step="1" inputmode="numeric" placeholder="A consultar"></label>
         <div class="admin-login__field np-full"><span>Foto principal <small>(opcional en combos: si no hay, se arma un collage con las fotos de los productos)</small></span>
           <div class="np-foto">
             <label class="adm__btn"><input id="of-foto" type="file" accept="image/*" hidden>📷 Cambiar foto</label>
