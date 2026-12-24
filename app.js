@@ -612,7 +612,7 @@
   const SINONIMOS = {
     collar: "cadena", cadenita: "cadena", gargantilla: "cadena", arito: "aro", arete: "aro", pendiente: "aro", argolla: "aro",
     sortija: "anillo", brazalete: "pulsera", pulserita: "pulsera", sombrero: "piluso", gorro: "piluso", gorrito: "gorra",
-    cartera: "marroquineria", bolso: "marroquineria", bolsa: "marroquineria", mochila: "marroquineria", rinonera: "marroquineria", morral: "bandolera",
+    cartera: "marroquineria", bolso: "marroquineria", bolsa: "marroquineria", sobre: "marroquineria", mochila: "marroquineria", rinonera: "marroquineria", morral: "bandolera",
     birome: "lapicera", poncho: "ruana", chalina: "panuelo", dama: "mujer", chica: "mujer", varon: "hombre", chico: "hombre"
   };
   // Plurales: "anillos" → "anillo", "collares" → "collar"
@@ -781,6 +781,7 @@
   function mostrarVitrina() {
     if (!vit.hidden) return;
     vit.hidden = false;
+    $(".vitrina__sheet").scrollTop = 0; // mientras estaba oculta no se podía mover: si no, abriría donde quedó la vez anterior
     centerActiveTab();
     document.body.classList.add("no-scroll");
     if (!(history.state && history.state.vitrina)) history.pushState({ vitrina: true }, "");
@@ -860,6 +861,31 @@
   }
 
   const track = $("#offers-track");
+  // De la oferta al catálogo: a qué categoría lleva y qué producto(s) marca. Si la oferta no tiene un producto
+  // enlazado (o está oculto), lleva a la categoría que corresponde a la primera palabra del nombre: "Gorra…" → Gorras.
+  function destinoDeOferta(o) {
+    const codigos = codigosDe(o);
+    for (const line of CAT) for (const sub of line.subcategorias) {
+      const suyos = sub.productos.map(p => p.codigo).filter(c => codigos.includes(c));
+      if (suyos.length) return { line, sub, codigos: suyos };
+    }
+    const res = buscarProductos(palabras(o.nombre).find(t => !SIN_VALOR.has(t)) || "");
+    const mejores = res.filter(r => r.puntos === res[0].puntos), votos = new Map();
+    for (const r of mejores) votos.set(r.sub, (votos.get(r.sub) || 0) + 1);
+    const r = mejores.sort((a, b) => votos.get(b.sub) - votos.get(a.sub))[0];
+    return r ? { line: r.line, sub: r.sub, codigos: [] } : null;
+  }
+  function irAlCatalogo(o, opener) {
+    const d = destinoDeOferta(o);
+    if (!d) return;
+    openVitrina(d.line.id, d.sub.id, opener);
+    const cards = [...$("#vitrina-grid").querySelectorAll("[data-producto]")].filter(c => d.codigos.includes(c.dataset.producto));
+    cards.forEach(c => c.classList.add("product--elegido"));
+    if (!cards[0]) return;
+    // Justo debajo de las pestañas, que quedan fijas arriba y si no taparían la foto
+    cards[0].scrollIntoView({ block: "start", behavior: "instant" });
+    $(".vitrina__sheet").scrollBy({ top: cards[0].getBoundingClientRect().top - $("#vitrina-tabs").getBoundingClientRect().bottom - 18, behavior: "instant" });
+  }
   // Del catálogo a la oferta: cierra la vitrina y deja su tarjeta a la vista
   function irAOferta(id) {
     closeVitrina();
@@ -917,6 +943,7 @@
   const VA_EN_LA_CABEZA = /\b(gorr[ao]s?|gorrit[ao]s?|pilusos?|sombreros?|viseras?|boinas?)\b/i;
   function tarjetaOferta(o, idx) {
     const d = datosOferta(o);
+    const destino = d.combo ? null : destinoDeOferta(o); // los combos ya tienen "Ver qué incluye"
     const conFotos = d.items.filter(i => i.img);
     // Foto: la principal; si un combo no tiene, un collage con las fotos de sus productos
     const visual = o.img ? `<div class="offer__img${!d.combo && VA_EN_LA_CABEZA.test(o.nombre) ? " offer__img--arriba" : ""}" data-ver-oferta="${idx}" role="button" tabindex="0" aria-label="Ver fotos">${imgTag(o.img, o.nombre)}</div>`
@@ -951,6 +978,7 @@
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
           ${d.combo ? "Lo quiero por WhatsApp" : "La quiero por WhatsApp"}
         </a>
+        ${destino ? `<button type="button" class="offer__catalogo" data-al-catalogo="${idx}">${destino.codigos.length ? "Ver en el catálogo" : "Ver similares"} →</button>` : ""}
       </article>`;
   }
 
@@ -994,6 +1022,8 @@
   $("#offers-track").addEventListener("click", e => {
     const b = e.target.closest("[data-ver-combo]");
     if (b) return abrirCombo(OFERTAS[Number(b.dataset.verCombo)]);
+    const cat = e.target.closest("[data-al-catalogo]");
+    if (cat) return irAlCatalogo(OFERTAS[Number(cat.dataset.alCatalogo)], cat);
     const v = e.target.closest("[data-ver-oferta]");
     if (v) verFotosOferta(v);
   });

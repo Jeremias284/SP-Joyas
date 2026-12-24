@@ -83,6 +83,10 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
   "Ver la oferta" lleva a la tarjeta. Al ocultar o borrar la oferta, el cartel se va solo. En el panel, las ofertas sin
   producto dicen "sin enlazar".
 
+- **De la oferta al catálogo:** cada oferta simple tiene un botón que abre la categoría en el catálogo (`destinoDeOferta`).
+  Con producto enlazado dice "Ver en el catálogo", baja hasta él y lo marca; sin enlazar dice "Ver similares" y va a
+  la categoría de la primera palabra del nombre ("Gorra…" → Gorras). "Volver" regresa a la oferta.
+
 ### Cartel de stock
 
 - "¡Última unidad!" sale solo si el stock 1 está confirmado. El 21/12/2026 se cargó stock 1 a 450 productos de una vez
