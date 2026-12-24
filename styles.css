@@ -445,6 +445,14 @@ html { scroll-padding-top: 84px; }
 }
 .founders strong { font: 500 1.3rem/1.1 var(--f-display); color: #fff; }
 .footer__note { color: #8B8F98; font-size: .88rem; }
+.footer__local { margin-bottom: 34px; }
+.footer .footer__dir { margin-bottom: 6px; color: #fff; font-size: 1.05rem; line-height: 1.45; }
+.footer__mapa { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border: 1.5px solid var(--champagne); border-radius: 999px; color: var(--champagne); font: 600 .92rem/1.2 var(--f-body); text-decoration: none; transition: background .2s, color .2s; }
+.footer__mapa .ico { width: 20px; height: 20px; }
+.footer__mapa:hover { background: var(--champagne); color: var(--noche); }
+.footer__mapa:focus-visible, .offer__local:focus-visible { outline: 3px solid var(--champagne); outline-offset: 3px; }
+.offer__local { display: inline-block; padding: 6px 0; color: var(--champagne); font-weight: 600; text-underline-offset: 3px; }
+.offer__local[hidden] { display: none; }
 
 .footer__bottom { margin-top: 56px; padding-top: 24px; border-top: 1px solid #2A2D33; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: .82rem; color: #8B8F98; }
 .footer__bottom p { margin: 0; }

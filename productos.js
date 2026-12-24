@@ -18,9 +18,9 @@ const CONFIG = {
     anonKey: "sb_publishable_7DIvRMoqC8N_gHo49No15g_oUzEdP6-"
   },
 
-  // Si lo dejás vacío, la web dice que la dirección se pasa por WhatsApp.
-  direccion: "",
-  horarios: "Coordinamos el día y horario de tu visita por WhatsApp.", // ej: "Lun a sáb de 10 a 20 h"
+  // Dirección del local: se muestra en el pie y en la garantía, con link a Google Maps. Si queda vacía, no se muestra.
+  direccion: "Estanislao López 114, Díaz, Santa Fe",
+  horarios: "Consultanos los horarios por WhatsApp.", // ej: "Lun a sáb de 10 a 20 h"
   instagram: "https://www.instagram.com/spjoyasdiaz/", // si queda vacío, el link del pie no se muestra
 
   logo: "fotos/logo.jpg",
@@ -43,7 +43,7 @@ const CONFIG = {
 };
 
 /* ===== CATÁLOGO GENERADO — no editar a mano: se reescribe con herramientas/actualizar-respaldo.js ===== */
-/* Respaldo de 501 productos, copiado de Supabase el 24/12/2026. Se muestra solo si la base no responde.
+/* Respaldo de 500 productos, copiado de Supabase el 24/12/2026. Se muestra solo si la base no responde.
    Cada producto: codigo, stock (null = sin dato; 0 = sin stock), nombre, desc, precio (null = a consultar),
    img (foto principal), media (galería, si tiene), material (sección dentro de la categoría).
    Los productos se editan desde el panel de administrador (Supabase), no acá. */
@@ -3356,15 +3356,6 @@ const CATALOGO = [
             "material": "Plata 925"
           },
           {
-            "codigo": "SP-M-PULS-P24",
-            "stock": null,
-            "nombre": "Pulsera de plata 925 · P24",
-            "desc": "Pulsera de plata 925. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 62000,
-            "img": "fotos/mujer/pulseras/sp-m-puls-p24.jpg",
-            "material": "Plata 925"
-          },
-          {
             "codigo": "SP-M-PULS-P25",
             "stock": null,
             "nombre": "Pulsera de plata 925 · P25",
@@ -4223,7 +4214,7 @@ const CATALOGO = [
             "stock": null,
             "nombre": "Riñonera",
             "desc": "Riñonera. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": null,
+            "precio": 28500,
             "img": "fotos/hombre/rinoneras/sp-h-rino-03.jpg"
           },
           {

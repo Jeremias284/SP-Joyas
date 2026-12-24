@@ -1,7 +1,7 @@
 # SP Joyas — resumen del proyecto
 
 Landing y catálogo de **SP Joyas**, tienda de joyas y accesorios para mujer, hombre y unisex en Díaz, Santa Fe
-(Argentina). Dueños: Sofía y Jeremias Calzada. Instagram de la tienda: @spjoyasdiaz.
+(Argentina); local en Estanislao López 114. Dueños: Sofía y Jeremias Calzada. Instagram de la tienda: @spjoyasdiaz.
 Los clientes miran el catálogo y consultan o compran **por WhatsApp** (3466 403887); no hay carrito ni pagos online.
 
 - Sitio: **https://spjoyas.com.ar** (también https://sp-joyas.netlify.app).
@@ -93,6 +93,11 @@ Página estática sin frameworks ni build: HTML + CSS + JavaScript puro.
 - "¡Última unidad!" sale solo si el stock 1 está confirmado. El 21/12/2026 se cargó stock 1 a 450 productos de una vez
   (misma `updated_at`): ese valor es de relleno y no se anuncia (`stockDeRelleno` en `construirCatalogo`). Al guardar el
   producto desde el panel pasa a contar como confirmado. Los personalizados nunca lo muestran.
+
+### Datos del local
+
+- Dirección, horarios e Instagram salen de `CONFIG` en `productos.js` y se muestran en el pie; la dirección (con link a Google
+  Maps), también en la garantía de las ofertas. Faltan los horarios: por ahora dice que se consultan por WhatsApp.
 
 ### Buscador
 

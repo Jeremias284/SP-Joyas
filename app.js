@@ -1083,6 +1083,19 @@
     $("#footer-ig").hidden = false;
   }
 
+  /* ---------- Dirección del local: sale de CONFIG.direccion y CONFIG.horarios ---------- */
+  if (CONFIG.direccion) {
+    const [calle, ...lugar] = CONFIG.direccion.split(",").map(t => t.trim());
+    $("#footer-dir").innerHTML = `${esc(calle)}<br>${esc(lugar.join(", "))}`;
+    $("#footer-horarios").textContent = CONFIG.horarios || "";
+    $("#footer-local").hidden = false;
+    document.querySelectorAll(".js-mapa").forEach(a => {
+      a.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(CONFIG.direccion + ", Argentina");
+      a.hidden = false;
+    });
+    $(".offer__local").textContent = `Estamos en ${calle}, ${lugar[0] || ""}`;
+  }
+
   /* ---------- Links genéricos de WhatsApp ---------- */
   document.querySelectorAll(".js-wa").forEach(a => {
     a.href = waLink(a.dataset.msg || "¡Hola *SP Joyas*! ✨");
