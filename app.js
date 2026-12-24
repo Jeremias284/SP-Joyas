@@ -1076,6 +1076,13 @@
   await cargarOfertas();
   renderOfertas();
 
+  /* ---------- Instagram (pie de página): sale de CONFIG.instagram ---------- */
+  if (CONFIG.instagram) {
+    $("#footer-ig").href = CONFIG.instagram;
+    $("#footer-ig-user").textContent = "@" + CONFIG.instagram.replace(/\/+$/, "").split("/").pop();
+    $("#footer-ig").hidden = false;
+  }
+
   /* ---------- Links genéricos de WhatsApp ---------- */
   document.querySelectorAll(".js-wa").forEach(a => {
     a.href = waLink(a.dataset.msg || "¡Hola *SP Joyas*! ✨");

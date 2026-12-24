@@ -421,6 +421,14 @@ html { scroll-padding-top: 84px; }
 .footer h4 { margin: 0 0 18px; font: 600 .75rem/1 var(--f-label); letter-spacing: .2em; text-transform: uppercase; color: var(--champagne); }
 .footer p { margin: 0 0 14px; }
 .footer__about .btn { margin-top: 8px; }
+.footer__ig { display: flex; width: fit-content; align-items: center; gap: 12px; margin-top: 18px; color: #fff; text-decoration: none; }
+.footer__ig[hidden] { display: none; }
+.footer__ig .ico { box-sizing: border-box; width: 46px; height: 46px; padding: 11px; border: 1.5px solid var(--champagne); border-radius: 14px; color: var(--champagne); transition: background .2s, color .2s; }
+.footer__ig small { display: block; color: #C4C7CE; font-size: .82rem; line-height: 1.3; }
+.footer__ig b { font: 600 1.02rem/1.3 var(--f-body); }
+.footer__ig:hover .ico { background: var(--champagne); color: var(--noche); }
+.footer__ig:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.footer__ig:focus-visible { outline: 3px solid var(--champagne); outline-offset: 4px; border-radius: 14px; }
 .logo-ring--sm { width: 88px; margin: 0 0 22px; box-shadow: none; }
 
 .footer__sell { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }

@@ -21,7 +21,7 @@ const CONFIG = {
   // Si lo dejás vacío, la web dice que la dirección se pasa por WhatsApp.
   direccion: "",
   horarios: "Coordinamos el día y horario de tu visita por WhatsApp.", // ej: "Lun a sáb de 10 a 20 h"
-  instagram: "", // ej: "https://instagram.com/spjoyas"
+  instagram: "https://www.instagram.com/spjoyasdiaz/", // si queda vacío, el link del pie no se muestra
 
   logo: "fotos/logo.jpg",
 
@@ -3565,7 +3565,7 @@ const CATALOGO = [
           {
             "codigo": "SP-M-PULS-01",
             "stock": null,
-            "nombre": "Pulse",
+            "nombre": "Pulsera",
             "desc": "Pulsera de acero quirúrgico. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 4800,
             "img": "fotos/mujer/pulseras/sp-m-puls-01.jpg",
@@ -3574,7 +3574,7 @@ const CATALOGO = [
           {
             "codigo": "SP-M-PULS-02",
             "stock": null,
-            "nombre": "Pulse ola",
+            "nombre": "Pulsera ola",
             "desc": "Pulsera de acero quirúrgico. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 4500,
             "img": "fotos/mujer/pulseras/sp-m-puls-02.jpg",
@@ -3614,15 +3614,6 @@ const CATALOGO = [
             "desc": "Pulsera de acero quirúrgico. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 4300,
             "img": "fotos/mujer/pulseras/sp-m-puls-06.jpg",
-            "material": "Acero quirúrgico"
-          },
-          {
-            "codigo": "SP-M-PULS-07",
-            "stock": null,
-            "nombre": "Pulseras hombre",
-            "desc": "Pulsera de acero quirúrgico. Consultá por WhatsApp colores, medidas y disponibilidad.",
-            "precio": 4000,
-            "img": "fotos/mujer/pulseras/sp-m-puls-07.jpg",
             "material": "Acero quirúrgico"
           }
         ]
@@ -4193,13 +4184,28 @@ const CATALOGO = [
         ]
       },
       {
+        "id": "hombre-pulseras",
+        "nombre": "Pulseras",
+        "productos": [
+          {
+            "codigo": "SP-M-PULS-07",
+            "stock": null,
+            "nombre": "Pulseras hombre",
+            "desc": "Pulsera de acero quirúrgico. Consultá por WhatsApp colores, medidas y disponibilidad.",
+            "precio": 4000,
+            "img": "fotos/mujer/pulseras/sp-m-puls-07.jpg",
+            "material": "Acero quirúrgico"
+          }
+        ]
+      },
+      {
         "id": "hombre-rinoneras",
         "nombre": "Riñoneras",
         "productos": [
           {
             "codigo": "SP-H-RINO-01",
             "stock": null,
-            "nombre": "Riño",
+            "nombre": "Riñonera",
             "desc": "Riñonera. Consultá por WhatsApp colores, medidas y disponibilidad.",
             "precio": 27000,
             "img": "fotos/hombre/rinoneras/sp-h-rino-01.jpg"
