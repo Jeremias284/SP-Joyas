@@ -97,7 +97,7 @@ supabase: {
    - **Visible en la tienda**: destildalo para **ocultar** un producto por un tiempo (por ejemplo, sin mercadería).
      Los clientes dejan de verlo; vos lo seguís viendo con el cartel rojo "Oculto" y lo podés volver a mostrar.
    - **🗑 Eliminar**: lo borra **definitivamente** (pide confirmación y no se puede deshacer).
-   - **Precio** (en pesos, sin puntos). Vacío = "Consultar precio".
+   - **Precio** (en pesos, sin centavos). Vacío = "Consultá el precio con la vendedora".
    - **Stock**: con **−** y **+** o escribiendo el número. **0 = Sin stock**: el producto se ve gris y se desactiva WhatsApp.
      - **1 = "¡Última unidad!"**. A la mayoría de los productos se les cargó 1 de una sola vez, sin contarlos: esos no
        muestran el cartel. Para mostrarlo, tocá **+** y después **−** (queda en 1) y **Guardar**.

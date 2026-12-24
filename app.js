@@ -338,6 +338,8 @@
   window.addEventListener("resize", () => { if (visor.open && Z.s > 1) { Z.s = 1; Z.x = 0; Z.y = 0; aplicarZoom(false); } });
   vTrack.addEventListener("load", e => { if (e.target.tagName === "IMG" && Z.s > 1) { limitarZoom(); aplicarZoom(false); } }, true);
   const tienePrecio = p => typeof p.precio === "number";
+  // Mensaje de los productos sin precio: es solo texto; para hablar con la vendedora está el botón de WhatsApp
+  const SIN_PRECIO = "Consultá el precio con la vendedora";
   const precioTxt = p => tienePrecio(p) ? money(p.precio) : "Consultar precio";
   // "desde $X" o "precio a consultar" si ningún producto tiene precio cargado
   const desde = sub => {
@@ -507,7 +509,7 @@
             <p class="product__desc">${esc(p.desc)}</p>
             ${simple
               ? `<p class="product__price product__price--oferta">${antes > simple.precio ? `<s>${money(antes)}</s> ` : ""}${money(simple.precio)}</p>`
-              : `<p class="product__price${tienePrecio(p) ? "" : " product__price--ask"}">${precioTxt(p)}</p>`}
+              : `<p class="product__price${tienePrecio(p) ? "" : " product__price--ask"}">${tienePrecio(p) ? precioTxt(p) : SIN_PRECIO}</p>`}
             ${oferta ? `<button type="button" class="product__ver-oferta" data-ir-oferta="${oferta.id ?? ""}">${simple || !itemsDe(oferta).length ? "Ver la oferta" : `Viene en el combo “${esc(oferta.nombre)}”`} →</button>` : ""}
             ${out
               ? `<span class="btn btn--block btn--disabled" aria-disabled="true">Sin stock por ahora</span>`
@@ -679,7 +681,7 @@
             <p class="product__code">Oferta del día</p>
             <h3>${esc(o.nombre)}</h3>
             <p class="product__desc">${esc(o.descripcion)}</p>
-            <p class="product__price ${d.conPrecio ? "product__price--oferta" : "product__price--ask"}">${d.conAntes ? `<s>${money(d.antes)}</s> ` : ""}${d.conPrecio ? money(o.precio) : "Consultar precio"}</p>
+            <p class="product__price ${d.conPrecio ? "product__price--oferta" : "product__price--ask"}">${d.conAntes ? `<s>${money(d.antes)}</s> ` : ""}${d.conPrecio ? money(o.precio) : SIN_PRECIO}</p>
             <button type="button" class="product__ver-oferta" data-ir-oferta="${o.id ?? ""}">Ver ${d.combo ? "el combo" : "la oferta"} →</button>
             <a class="btn btn--wa btn--block" href="${waLink(d.msg)}" target="_blank" rel="noopener">
               <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>

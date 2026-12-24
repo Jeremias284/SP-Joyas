@@ -664,7 +664,8 @@ body.is-admin .product--out .product__media img { opacity: .7; }
 .admin-login__field + .admin-login__field { margin-top: 14px; }
 
 /* Precio a consultar y material en la tarjeta */
-.product__price--ask { font: 700 1rem/1.2 var(--f-body); color: var(--cobalto); }
+.product__price--ask { font: 500 .95rem/1.35 var(--f-body); color: var(--grafito); } /* gris y sin subrayar: es un aviso, no un link */
+.product--out .product__price--ask { text-decoration: none; }
 .product__mat { color: var(--cobalto); }
 
 /* ---------- Panel: foto, visible y nuevo producto ---------- */
